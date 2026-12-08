@@ -1,9 +1,11 @@
 import { clerkClient } from "@clerk/express";
+import { Ratelimit } from "@upstash/ratelimit";
 import { Router, type Request } from "express";
 import { prisma, type User } from "@ap/db";
 import { currentUser } from "../lib/auth";
 import { HttpError } from "../lib/errors";
 import { logger } from "../lib/logger";
+import { redis } from "../lib/redis";
 import { lastSeededAt, seedDemoData } from "./seed";
 
 /**
@@ -51,15 +53,49 @@ async function reseedIfStale(user: User): Promise<void> {
   logger.info({ userId: user.id }, "demo data seeded");
 }
 
-// Small in-memory rate limit for the public endpoint (per IP). Good enough for a single API instance.
-const hits = new Map<string, number[]>();
-function rateLimited(req: Request, max = 10, windowMs = 60_000): boolean {
-  const ip = req.ip ?? "unknown";
-  const now = Date.now();
-  const recent = (hits.get(ip) ?? []).filter((t) => now - t < windowMs);
-  recent.push(now);
-  hits.set(ip, recent);
-  return recent.length > max;
+// Rate limits for the public endpoint. Backed by Upstash so they survive restarts (Render's free
+// tier sleeps and restarts often); in-memory fallback when Upstash isn't configured (local dev).
+interface Limiter {
+  limit(key: string): Promise<{ success: boolean }>;
+}
+
+function makeLimiter(prefix: string, max: number, windowSec: number): Limiter {
+  if (redis) {
+    // timeout: if Upstash is slow, allow the request rather than block demo sign-ins.
+    return new Ratelimit({ redis, prefix, limiter: Ratelimit.slidingWindow(max, `${windowSec} s`), timeout: 1000 });
+  }
+  const hits = new Map<string, number[]>();
+  return {
+    async limit(key) {
+      const now = Date.now();
+      const recent = (hits.get(key) ?? []).filter((t) => now - t < windowSec * 1000);
+      recent.push(now);
+      hits.set(key, recent);
+      return { success: recent.length <= max };
+    },
+  };
+}
+
+// Per visitor, plus an overall cap. The visitor IP arrives in a header from the web app's server
+// (it calls the API on the visitor's behalf). Anyone can set that header, so the global cap is
+// what actually bounds abuse.
+const perClient = makeLimiter("ratelimit:demo:client", 10, 60);
+const overall = makeLimiter("ratelimit:demo:global", 60, 60);
+
+function clientKey(req: Request): string {
+  const forwarded = req.get("x-demo-client-ip")?.trim();
+  return forwarded && forwarded.length <= 64 ? forwarded : (req.ip ?? "unknown");
+}
+
+async function rateLimited(req: Request): Promise<boolean> {
+  try {
+    const client = await perClient.limit(clientKey(req));
+    if (!client.success) return true;
+    return !(await overall.limit("all")).success;
+  } catch (err) {
+    logger.warn({ err }, "demo rate limit check failed; allowing request");
+    return false;
+  }
 }
 
 /** Public (no session): mounted at /demo. */
@@ -67,7 +103,7 @@ export const publicDemoRouter = Router();
 
 publicDemoRouter.post("/session", async (req, res) => {
   if (!demoEnabled()) throw new HttpError(404, "Demo mode is not enabled", "not_found");
-  if (rateLimited(req)) throw new HttpError(429, "Too many demo sign-ins; try again in a minute", "rate_limited");
+  if (await rateLimited(req)) throw new HttpError(429, "Too many demo sign-ins; try again in a minute", "rate_limited");
 
   const user = await ensureDemoUser();
   await reseedIfStale(user);

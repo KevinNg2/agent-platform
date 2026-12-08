@@ -18,6 +18,8 @@
     "@ap/worker": "*",
     "@clerk/express": "^2",
     "@sentry/node": "*",
+    "@upstash/ratelimit": "^2.2.4",
+    "@upstash/redis": "^1.41.1",
     "cors": "^2",
     "express": "^5",
     "helmet": "^8",
