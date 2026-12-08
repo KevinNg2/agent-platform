@@ -1,0 +1,50 @@
+# Render Blueprint: the API (with the BullMQ worker running in-process) on Render's free tier.
+# Postgres is on Neon and Redis on Upstash (both free); the web app is on Vercel.
+# Create it at https://dashboard.render.com/blueprints -> New Blueprint Instance -> this repo.
+services:
+  - type: web
+    name: agent-platform-api
+    runtime: node
+    plan: free
+    # Build: install including devDependencies (tsx/prisma are dev deps and NODE_ENV=production
+    # would otherwise skip them), then apply database migrations.
+    buildCommand: npm ci --include=dev && npm run db:deploy
+    startCommand: npm run start -w @ap/api
+    healthCheckPath: /health
+    autoDeployTrigger: commit
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: NODE_VERSION
+        value: "22"
+      # Free web services can't run a separate background worker.
+      - key: RUN_WORKER_IN_API
+        value: "true"
+      - key: DEMO_ENABLED
+        value: "true"
+      - key: DEMO_USER_EMAIL
+        value: demo+clerk_test@example.com
+      # Fill these in when creating the Blueprint:
+      - key: DATABASE_URL # Neon connection string (direct, not pooled)
+        sync: false
+      - key: REDIS_URL # Upstash rediss:// URL
+        sync: false
+      - key: CLERK_SECRET_KEY
+        sync: false
+      - key: CLERK_PUBLISHABLE_KEY
+        sync: false
+      # 32 random bytes, base64 (AES-256-GCM). Generate a NEW one for production:
+      # node -e "console.log(require('crypto').randomBytes(32).toString('base64'))"
+      - key: TOKEN_ENCRYPTION_KEY
+        sync: false
+      - key: WEB_APP_URL # your Vercel URL, e.g. https://agent-platform.vercel.app
+        sync: false
+      # Optional: only needed for real (non-demo) agent runs and GitHub connect.
+      - key: OPENAI_API_KEY
+        sync: false
+      - key: OPENAI_MODEL
+        value: gpt-5-mini
+      - key: OPENAI_INPUT_USD_PER_MTOK
+        value: "0.25"
+      - key: OPENAI_OUTPUT_USD_PER_MTOK
+        value: "2.00"
