@@ -83,6 +83,22 @@ Set `DEMO_ENABLED=true` to add a **Try the demo** button to the sign-in page. It
 - Approving a GitHub issue or calendar event returns a simulated result. Task changes are real but only affect the demo account.
 - Sample data reseeds when it's more than 30 minutes old, or from the banner's **Reset demo data** button. Sign-in tickets are single-use, expire after 2 minutes, and the endpoint is rate-limited.
 
+## Deployment (free tier)
+
+| Piece | Host | Notes |
+|---|---|---|
+| Web (`apps/web`) | Vercel | Root Directory `apps/web`; `apps/web/vercel.json` pins the build to `next build` |
+| API + worker | Render free web service | `render.yaml` Blueprint. `RUN_WORKER_IN_API=true` runs the BullMQ worker inside the API process, since free services can't run a separate worker. Sleeps after 15 idle minutes; the first request after that takes up to about a minute. |
+| Postgres | Neon (free) | Use the **direct** (non-pooled) connection string; migrations run during the Render build (`npm run db:deploy`) |
+| Redis | Upstash (free) | Use the `rediss://` (TLS) URL |
+
+Environment variables:
+
+- **Render:** `DATABASE_URL`, `REDIS_URL`, `CLERK_SECRET_KEY`, `CLERK_PUBLISHABLE_KEY`, a **new** `TOKEN_ENCRYPTION_KEY`, `WEB_APP_URL` (the Vercel URL), and optionally `OPENAI_API_KEY`. The rest are set in `render.yaml`.
+- **Vercel:** `API_URL` (the Render URL), `CLERK_SECRET_KEY`, `CLERK_PUBLISHABLE_KEY`, `DEMO_ENABLED=true`.
+
+Clerk production instances require a domain you own; a Clerk **development** instance works on a `*.vercel.app` URL (with a small "Development mode" badge). GitHub connect in production needs a separate GitHub App whose first callback URL is `https://<web>/integrations/github/callback`, with `GITHUB_OAUTH_REDIRECT_URI` set to match.
+
 ## API (all under `/v1`, Clerk session required)
 
 | Method | Path | |

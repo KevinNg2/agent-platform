@@ -4,6 +4,7 @@ import express from "express";
 import helmet from "helmet";
 import { pinoHttp } from "pino-http";
 import { prisma } from "@ap/db";
+import { closeQueues } from "@ap/jobs";
 import { requireUser } from "./lib/auth";
 import { env } from "./lib/env";
 import { errorHandler } from "./lib/errors";
@@ -53,6 +54,16 @@ app.use(errorHandler);
 
 const server = app.listen(env.PORT, () => logger.info({ port: env.PORT }, "api listening"));
 
-process.on("SIGTERM", () => {
-  server.close(() => void prisma.$disconnect().then(() => process.exit(0)));
-});
+// Free hosting tiers charge for a separate background worker, so the API can run it in-process.
+// Locally and on paid hosts, run apps/worker as its own process instead.
+const stopWorker = env.RUN_WORKER_IN_API ? await (await import("@ap/worker")).startWorker() : null;
+
+async function shutdown() {
+  server.close();
+  await stopWorker?.();
+  await closeQueues();
+  await prisma.$disconnect();
+  process.exit(0);
+}
+process.on("SIGTERM", () => void shutdown());
+process.on("SIGINT", () => void shutdown());

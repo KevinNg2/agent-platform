@@ -10,9 +10,12 @@
     "github:connect-url": "tsx --env-file=../../.env scripts/github-connect-url.ts"
   },
   "dependencies": {
+    "@ap/agents": "*",
     "@ap/db": "*",
+    "@ap/integrations": "*",
     "@ap/jobs": "*",
     "@ap/shared": "*",
+    "@ap/worker": "*",
     "@clerk/express": "^2",
     "@sentry/node": "*",
     "cors": "^2",
@@ -20,9 +23,7 @@
     "helmet": "^8",
     "pino": "^9",
     "pino-http": "^10",
-    "zod": "^4",
-    "@ap/agents": "*",
-    "@ap/integrations": "*"
+    "zod": "^4"
   },
   "devDependencies": {
     "@types/cors": "^2",

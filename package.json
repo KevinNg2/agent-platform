@@ -15,7 +15,8 @@
     "db:studio": "npm run studio -w @ap/db",
     "services:up": "docker compose up -d",
     "services:down": "docker compose down",
-    "agent:run": "npm run agent:run -w @ap/worker --"
+    "agent:run": "npm run agent:run -w @ap/worker --",
+    "db:deploy": "npm run migrate:deploy -w @ap/db"
   },
   "devDependencies": {
     "@types/node": "^22",

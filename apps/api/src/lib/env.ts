@@ -10,6 +10,8 @@ const schema = z.object({
   CORS_ORIGINS: z.string().default("http://localhost:3000"),
   SENTRY_DSN: z.string().optional(),
   LOG_LEVEL: z.string().default("info"),
+  /** Run the BullMQ worker inside the API process (for hosts where a separate worker costs extra). */
+  RUN_WORKER_IN_API: z.stringbool().default(false),
 });
 
 const parsed = schema.safeParse(process.env);
