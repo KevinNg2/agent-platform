@@ -68,6 +68,21 @@ export const executors: { [T in ActionType]: Executor<T> } = {
   },
 };
 
+/**
+ * Demo sandbox: returns a fake result for actions that would touch external services, or null
+ * for local-only actions (tasks), which run normally against the demo user's own rows.
+ */
+export function simulateForDemo(action: AnyAction): Record<string, unknown> | null {
+  switch (action.type) {
+    case "github.create_issue":
+      return { simulated: true, repo: action.payload.repo, labels: action.payload.labels, url: null };
+    case "calendar.create_event":
+      return { simulated: true, eventId: `demo-${Date.now()}`, url: null };
+    default:
+      return null;
+  }
+}
+
 export function dispatch(action: AnyAction, ctx: Omit<ExecArgs<ActionType>, "payload">) {
   const executor = executors[action.type] as Executor<typeof action.type>;
   return executor({ ...ctx, payload: action.payload as never });

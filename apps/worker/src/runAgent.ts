@@ -48,12 +48,19 @@ export async function executeRun(runId: string) {
 
   const record = await prisma.agentRun.findUniqueOrThrow({
     where: { id: runId },
-    include: { agentConfig: true, user: { select: { timezone: true } } },
+    include: { agentConfig: true, user: { select: { timezone: true, isDemo: true } } },
   });
   const log = logger.child({ runId, agentType: record.agentConfig.type, userId: record.userId });
 
   const fail = (error: string) =>
     prisma.agentRun.update({ where: { id: runId }, data: { status: "FAILED", error, finishedAt: new Date() } });
+
+  // The API already refuses demo runs; this also stops scheduled ones (no OpenAI spend from the public demo).
+  if (record.user.isDemo) {
+    await fail("Agent runs are disabled for the demo account");
+    log.info("skipped run for demo account");
+    return;
+  }
 
   const budget = Number(process.env.DAILY_TOKEN_BUDGET ?? 200_000);
   if ((await tokensUsedLast24h(record.userId)) >= budget) {

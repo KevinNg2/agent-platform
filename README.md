@@ -74,6 +74,15 @@ Then copy the Client ID, a generated client secret, and the App's slug into `GIT
 
 If you change permissions on an existing App, approve the change on the installation (<https://github.com/settings/installations> → Configure → review request) before it takes effect.
 
+### Demo mode
+
+Set `DEMO_ENABLED=true` to add a **Try the demo** button to the sign-in page. It signs visitors into a shared demo account (created in Clerk automatically, see `DEMO_USER_EMAIL`) with sample tasks, runs and proposals, using a one-time Clerk sign-in token.
+
+- Agent runs are blocked for the demo account (API and worker), so public visitors can't spend OpenAI credits.
+- Connecting or disconnecting integrations is blocked; the GitHub connection shown is sample data.
+- Approving a GitHub issue or calendar event returns a simulated result. Task changes are real but only affect the demo account.
+- Sample data reseeds when it's more than 30 minutes old, or from the banner's **Reset demo data** button. Sign-in tickets are single-use, expire after 2 minutes, and the endpoint is rate-limited.
+
 ## API (all under `/v1`, Clerk session required)
 
 | Method | Path | |
@@ -88,8 +97,11 @@ If you change permissions on an existing App, approve the change on the installa
 | POST | `/integrations/github/connect` | Returns the GitHub authorize URL (signed 10-min state) |
 | POST | `/integrations/github/callback` | `{code, state}` from the web app; state must match the signed-in user |
 | DELETE | `/integrations/github` | Revoke the grant and wipe tokens |
+| POST | `/demo/reset` | Reseed the demo account's sample data (demo account only) |
 | POST | `/devices` | Register Expo / Web Push token |
 | GET | `/notifications` | In-app notifications |
+
+Public (no session): `POST /demo/session` returns a one-time sign-in ticket for the demo account (404 unless `DEMO_ENABLED=true`).
 
 ## Known limitations / next steps
 

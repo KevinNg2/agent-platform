@@ -8,6 +8,7 @@ import { requireUser } from "./lib/auth";
 import { env } from "./lib/env";
 import { errorHandler } from "./lib/errors";
 import { logger } from "./lib/logger";
+import { demoRouter, publicDemoRouter } from "./demo";
 import { agentsRouter, runsRouter } from "./routes/agents";
 import { devIntegrationsRouter, integrationsRouter } from "./routes/integrations";
 import { meRouter } from "./routes/me";
@@ -27,6 +28,9 @@ app.get("/health", async (_req, res) => {
   res.json({ ok: true });
 });
 
+// Public: one-click demo sign-in (404 unless DEMO_ENABLED=true).
+app.use("/demo", publicDemoRouter);
+
 const v1 = express.Router();
 v1.use(clerkMiddleware(), requireUser);
 v1.use(meRouter);
@@ -35,6 +39,7 @@ v1.use("/proposals", proposalsRouter);
 v1.use("/agents", agentsRouter);
 v1.use("/runs", runsRouter);
 v1.use("/integrations", integrationsRouter);
+v1.use("/demo", demoRouter);
 app.use("/v1", v1);
 
 if (env.NODE_ENV === "development") {

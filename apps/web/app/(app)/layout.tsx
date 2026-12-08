@@ -1,4 +1,5 @@
 import { auth } from "@clerk/nextjs/server";
+import { DemoBanner } from "@/components/DemoBanner";
 import { Nav } from "@/components/Nav";
 import { api } from "@/lib/api";
 import type { Me, Proposal } from "@/lib/types";
@@ -14,7 +15,10 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   return (
     <div className="app">
       <Nav pending={pending?.proposals.length ?? null} email={me?.user.email ?? null} />
-      <main>{children}</main>
+      <main>
+        {me?.user.isDemo && <DemoBanner />}
+        {children}
+      </main>
     </div>
   );
 }

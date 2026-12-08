@@ -18,7 +18,7 @@ export default async function AgentsPage() {
       <p className="sub">Turn agents on or off, set schedules, and start a run manually. Runs need the worker running.</p>
       <div className="grid" style={{ gridTemplateColumns: "repeat(auto-fill, minmax(300px, 1fr))" }}>
         {sorted.map((a) => (
-          <AgentCard key={a.id} agent={a} missing={missing} />
+          <AgentCard key={a.id} agent={a} missing={missing} demo={me.user.isDemo} />
         ))}
       </div>
     </>

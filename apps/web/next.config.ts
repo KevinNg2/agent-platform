@@ -17,6 +17,8 @@ const nextConfig: NextConfig = {
       process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY ?? process.env.CLERK_PUBLISHABLE_KEY ?? "",
     NEXT_PUBLIC_CLERK_SIGN_IN_URL: "/sign-in",
     NEXT_PUBLIC_CLERK_SIGN_UP_URL: "/sign-up",
+    // Shows "Try the demo" on the sign-in page; the API independently refuses demo sign-ins unless enabled.
+    NEXT_PUBLIC_DEMO_ENABLED: process.env.DEMO_ENABLED === "true" ? "true" : "",
   },
 };
 

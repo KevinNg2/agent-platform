@@ -78,6 +78,7 @@ export default async function InboxPage({ searchParams }: { searchParams: Promis
                   <b>{actionLabel(p.actionType)}</b> <span className="muted small">{p.rationale}</span>
                 </span>
                 <span className="row">
+                  {p.result?.simulated === true && <span className="badge">Simulated (demo)</span>}
                   {typeof p.result?.url === "string" && (
                     <a href={p.result.url} target="_blank" rel="noreferrer" className="small">
                       Open ↗
