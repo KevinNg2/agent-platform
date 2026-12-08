@@ -33,6 +33,7 @@ Safety properties:
 |---|---|
 | `apps/api` | Express REST API, Clerk auth, Zod validation |
 | `apps/worker` | BullMQ workers: agent runs, action execution, notifications, sweeps |
+| `apps/web` | Next.js 16 web app: dashboard, approval inbox, agents, runs, tasks, integrations |
 | `packages/shared` | Browser-safe Zod schemas + action registry (used by api, worker, web, mobile) |
 | `packages/db` | Prisma schema + client |
 | `packages/jobs` | Queue names, job payloads, enqueue helpers, schedulers |
@@ -41,17 +42,37 @@ Safety properties:
 
 ## Getting started
 
-Prereqs: Node 22+, Docker.
+Prereqs: Node 22+, Docker, a [Clerk](https://clerk.com) application, an OpenAI API key, and a GitHub App (see below).
 
 ```bash
-cp .env.example .env          # fill in CLERK_*, OPENAI_API_KEY, TOKEN_ENCRYPTION_KEY
+cp .env.example .env          # fill in CLERK_*, OPENAI_*, TOKEN_ENCRYPTION_KEY, GITHUB_APP_*
 npm install
-npm run services:up           # Postgres + Redis
+npm run services:up           # Postgres (host port 5433) + Redis
 npm run db:migrate            # creates tables
-npm run dev                   # api on :4000 + worker
+npm run dev                   # api :4000, worker, web :3000
 ```
 
-Run checks: `npm run typecheck` and `npm test`.
+Run checks: `npm run typecheck` and `npm test`. Run an agent from the terminal: `npm run agent:run -- GITHUB_TRACKER <email>`.
+
+Set `OPENAI_INPUT_USD_PER_MTOK` / `OPENAI_OUTPUT_USD_PER_MTOK` to your model's prices so each run records its cost.
+
+### GitHub App setup
+
+Create one at <https://github.com/settings/apps/new> (use a separate App for production):
+
+| Setting | Value |
+|---|---|
+| Callback URL | `http://localhost:4000/integrations/github/callback` (dev). In production, use the web app's `/integrations/github/callback` and list it **first**. |
+| Expire user authorization tokens | On |
+| Request user authorization (OAuth) during installation | On |
+| Webhook | Off (not used yet) |
+| **Repository permissions** | **Issues: Read and write** · Contents: Read-only · Pull requests: Read-only · Metadata: Read-only |
+
+Then copy the Client ID, a generated client secret, and the App's slug into `GITHUB_APP_CLIENT_ID`, `GITHUB_APP_CLIENT_SECRET`, and `GITHUB_APP_SLUG`.
+
+**Issues: Read and write is required.** Without it, approved `github.create_issue` proposals can't be labeled. On public repos the issue is still created (anyone can open one); on private repos creation fails. Labels are applied with a separate call after the issue is created, because labels in the create request are dropped unless the caller has push access, and this App deliberately has read-only Contents. If labeling fails, the reason is saved in the proposal's `result.labelError`.
+
+If you change permissions on an existing App, approve the change on the installation (<https://github.com/settings/installations> → Configure → review request) before it takes effect.
 
 ## API (all under `/v1`, Clerk session required)
 
@@ -72,7 +93,7 @@ Run checks: `npm run typecheck` and `npm test`.
 
 ## Known limitations / next steps
 
-- GitHub connect is built; Google Calendar connect is not yet. Until the web app exists, use `npm run github:connect-url -w @ap/api -- <clerk email>` (dev-only callback at `GET /integrations/github/callback`).
+- GitHub connect is built (Integrations page, or `npm run github:connect-url -w @ap/api -- <clerk email>`). Google Calendar connect is not yet.
 - The GitHub tracker reads commits on each repo's default branch only.
 - A worker crash mid-execution leaves a proposal in `EXECUTING`. Add a sweep that reconciles stale `EXECUTING` rows.
 - Web Push delivery is stubbed. Expo push works.
