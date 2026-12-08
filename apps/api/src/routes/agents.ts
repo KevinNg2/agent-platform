@@ -3,6 +3,7 @@ import { Prisma, prisma } from "@ap/db";
 import { agentRegistry } from "@ap/agents";
 import { enqueueAgentRun, syncAgentSchedule } from "@ap/jobs";
 import { agentTypeParam, startRunInput, updateAgentConfigInput } from "@ap/shared";
+import { assertNotDemo } from "../demo";
 import { currentUser } from "../lib/auth";
 import { HttpError, notFound } from "../lib/errors";
 
@@ -31,6 +32,7 @@ agentsRouter.patch("/:type", async (req, res) => {
 /** Trigger a manual run (optionally with a natural-language instruction). */
 agentsRouter.post("/:type/runs", async (req, res) => {
   const user = currentUser(req);
+  assertNotDemo(user, "Running agents"); // public demo must not spend OpenAI credits
   const type = agentTypeParam.parse(req.params.type);
   const { input } = startRunInput.parse(req.body ?? {});
   if (!agentRegistry[type].available) throw new HttpError(400, `${type} is not available yet`, "agent_unavailable");

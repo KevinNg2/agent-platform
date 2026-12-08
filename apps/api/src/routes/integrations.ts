@@ -10,6 +10,7 @@ import {
   githubInstallUrl,
   verifyOAuthState,
 } from "@ap/integrations";
+import { assertNotDemo } from "../demo";
 import { currentUser } from "../lib/auth";
 import { HttpError } from "../lib/errors";
 import { logger } from "../lib/logger";
@@ -21,6 +22,7 @@ export const integrationsRouter = Router();
 
 integrationsRouter.post("/github/connect", (req, res) => {
   const user = currentUser(req);
+  assertNotDemo(user, "Connecting accounts");
   res.json({ url: githubAuthorizeUrl(createOAuthState(user.id, "GITHUB")) });
 });
 
@@ -31,6 +33,7 @@ integrationsRouter.post("/github/connect", (req, res) => {
  */
 integrationsRouter.post("/github/callback", async (req, res) => {
   const user = currentUser(req);
+  assertNotDemo(user, "Connecting accounts");
   const { code, state } = callbackInput.parse(req.body);
   const parsed = verifyStateOr400(state);
   if (parsed.userId !== user.id) throw new HttpError(403, "OAuth state belongs to another user", "state_mismatch");
@@ -42,7 +45,9 @@ integrationsRouter.post("/github/callback", async (req, res) => {
 });
 
 integrationsRouter.delete("/github", async (req, res) => {
-  await disconnectGitHub(currentUser(req).id);
+  const user = currentUser(req);
+  assertNotDemo(user, "Disconnecting accounts");
+  await disconnectGitHub(user.id);
   res.status(204).end();
 });
 

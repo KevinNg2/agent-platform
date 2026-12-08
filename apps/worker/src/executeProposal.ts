@@ -3,7 +3,7 @@ import { Prisma, prisma } from "@ap/db";
 import { IntegrationAuthError, ProviderApiError } from "@ap/integrations";
 import { enqueueNotification, type ActionExecJob } from "@ap/jobs";
 import { InvalidActionError, actionDefinitions, isActionType, parseAction } from "@ap/shared";
-import { NotFoundError, dispatch } from "./executors";
+import { NotFoundError, dispatch, simulateForDemo } from "./executors";
 import { logger } from "./logger";
 
 function isRetryable(err: unknown): boolean {
@@ -28,16 +28,17 @@ export async function processActionExecJob(job: Job<ActionExecJob>) {
     return;
   }
 
-  const proposal = await prisma.actionProposal.findUniqueOrThrow({ where: { id: proposalId } });
+  const proposal = await prisma.actionProposal.findUniqueOrThrow({
+    where: { id: proposalId },
+    include: { user: { select: { isDemo: true } } },
+  });
 
   try {
     // Re-validate at execution time: schemas may have changed since the proposal was made.
     const action = parseAction(proposal.actionType, proposal.editedPayload ?? proposal.payload);
-    const result = await dispatch(action, {
-      userId: proposal.userId,
-      proposalId,
-      idempotencyKey: proposal.idempotencyKey,
-    });
+    const ctx = { userId: proposal.userId, proposalId, idempotencyKey: proposal.idempotencyKey };
+    // Demo account: external side effects (GitHub, Google) are simulated; local task changes are real.
+    const result = (proposal.user.isDemo && simulateForDemo(action)) || (await dispatch(action, ctx));
 
     await prisma.$transaction([
       prisma.actionProposal.update({

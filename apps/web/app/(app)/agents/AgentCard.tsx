@@ -11,7 +11,7 @@ const requires: Record<AgentConfig["type"], string[]> = {
   CALENDAR_ASSISTANT: ["Google Calendar"],
 };
 
-export function AgentCard({ agent, missing }: { agent: AgentConfig; missing: string[] }) {
+export function AgentCard({ agent, missing, demo }: { agent: AgentConfig; missing: string[]; demo: boolean }) {
   const [saveState, save, saving] = useActionState(updateAgent, null);
   const [runState, run, running] = useActionState(runAgent, null);
   const disabled = !agent.available;
@@ -64,9 +64,10 @@ export function AgentCard({ agent, missing }: { agent: AgentConfig; missing: str
         <label htmlFor={`i-${agent.type}`}>Instruction for a manual run (optional)</label>
         <input id={`i-${agent.type}`} name="input" placeholder="e.g. Focus on my GameStore repo" disabled={disabled} maxLength={4000} />
         <div className="row" style={{ marginTop: 12 }}>
-          <button className="btn primary" disabled={disabled || running || !agent.enabled}>
+          <button className="btn primary" disabled={disabled || running || !agent.enabled || demo}>
             {running ? "Starting…" : "Run now"}
           </button>
+          {demo && !disabled && <span className="small muted">Runs are off in the demo. See Run history for examples.</span>}
         </div>
         {runState?.message && <div className="error">{runState.message}</div>}
       </form>

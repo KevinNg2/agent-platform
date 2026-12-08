@@ -16,6 +16,7 @@ export default async function IntegrationsPage({ searchParams }: { searchParams:
   const ghActive = gh?.status === "ACTIVE";
   const gcal = me.integrations.find((i) => i.provider === "GOOGLE_CALENDAR");
   const msg = flash ? messages[flash] : undefined;
+  const demo = me.user.isDemo;
 
   return (
     <>
@@ -36,7 +37,8 @@ export default async function IntegrationsPage({ searchParams }: { searchParams:
             </div>
           </div>
           <div className="row">
-            {ghActive && (
+            {demo && <span className="small muted">Sample connection (demo)</span>}
+            {ghActive && !demo && (
               <>
                 <a className="btn" href="https://github.com/settings/installations" target="_blank" rel="noreferrer">
                   Choose repos ↗
@@ -46,7 +48,7 @@ export default async function IntegrationsPage({ searchParams }: { searchParams:
                 </form>
               </>
             )}
-            {!ghActive && (
+            {!ghActive && !demo && (
               <form action={connectGitHub} className="inline">
                 <button className="btn primary">{gh ? "Reconnect" : "Connect"}</button>
               </form>
