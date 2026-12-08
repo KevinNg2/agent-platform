@@ -1,6 +1,6 @@
 import { api } from "@/lib/api";
 import type { Me, Task } from "@/lib/types";
-import { DeleteTaskButton, NewTaskForm, TaskCheckbox } from "./TaskControls";
+import { NewTaskForm, TaskRow, type TaskRowData } from "./TaskControls";
 
 export default async function TasksPage() {
   const [open, done, me] = await Promise.all([
@@ -9,10 +9,22 @@ export default async function TasksPage() {
     api<Me>("/me"),
   ]);
   const now = Date.now();
-  const due = (t: Task) =>
-    t.dueAt
-      ? new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", timeZone: me.user.timezone }).format(new Date(t.dueAt))
-      : "-";
+  const timeZone = me.user.timezone;
+  const label = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", timeZone });
+  // en-CA formats as YYYY-MM-DD, which is what <input type="date"> expects.
+  const isoDay = new Intl.DateTimeFormat("en-CA", { year: "numeric", month: "2-digit", day: "2-digit", timeZone });
+  const toRow = (t: Task, canBeOverdue: boolean): TaskRowData => ({
+    id: t.id,
+    title: t.title,
+    notes: t.notes,
+    priority: t.priority,
+    estimateMin: t.estimateMin,
+    done: t.status === "DONE",
+    source: t.source ?? "manual",
+    dueLabel: t.dueAt ? label.format(new Date(t.dueAt)) : "-",
+    dueDate: t.dueAt ? isoDay.format(new Date(t.dueAt)) : "",
+    overdue: canBeOverdue && !!t.dueAt && new Date(t.dueAt).getTime() < now,
+  });
 
   return (
     <>
@@ -23,20 +35,20 @@ export default async function TasksPage() {
         {open.tasks.length === 0 ? (
           <div className="empty">No open tasks.</div>
         ) : (
-          <TaskTable tasks={open.tasks} due={due} overdue={(t) => !!t.dueAt && new Date(t.dueAt).getTime() < now} />
+          <TaskTable rows={open.tasks.map((t) => toRow(t, true))} />
         )}
       </div>
       {done.tasks.length > 0 && (
         <div className="card" style={{ marginTop: 16 }}>
           <h2>Done</h2>
-          <TaskTable tasks={done.tasks.slice(0, 20)} due={due} overdue={() => false} />
+          <TaskTable rows={done.tasks.slice(0, 20).map((t) => toRow(t, false))} />
         </div>
       )}
     </>
   );
 }
 
-function TaskTable({ tasks, due, overdue }: { tasks: Task[]; due: (t: Task) => string; overdue: (t: Task) => boolean }) {
+function TaskTable({ rows }: { rows: TaskRowData[] }) {
   return (
     <table>
       <thead>
@@ -46,28 +58,12 @@ function TaskTable({ tasks, due, overdue }: { tasks: Task[]; due: (t: Task) => s
           <th>Priority</th>
           <th>Due</th>
           <th>Source</th>
-          <th style={{ width: 48 }} />
+          <th style={{ width: 110 }} />
         </tr>
       </thead>
       <tbody>
-        {tasks.map((t) => (
-          <tr key={t.id}>
-            <td>
-              <TaskCheckbox id={t.id} done={t.status === "DONE"} />
-            </td>
-            <td style={t.status === "DONE" ? { textDecoration: "line-through", color: "var(--muted)" } : undefined}>{t.title}</td>
-            <td>
-              <span className={`badge ${t.priority === 1 ? "HIGH" : ""}`}>P{t.priority}</span>
-            </td>
-            <td style={overdue(t) ? { color: "var(--high)" } : { color: "var(--muted)" }}>
-              {due(t)}
-              {overdue(t) ? " · overdue" : ""}
-            </td>
-            <td className="small muted">{t.source ?? "manual"}</td>
-            <td>
-              <DeleteTaskButton id={t.id} />
-            </td>
-          </tr>
+        {rows.map((t) => (
+          <TaskRow key={t.id} task={t} />
         ))}
       </tbody>
     </table>

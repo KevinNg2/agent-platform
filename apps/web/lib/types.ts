@@ -75,7 +75,12 @@ export interface Me {
   integrations: {
     provider: "GITHUB" | "GOOGLE_CALENDAR";
     status: "ACTIVE" | "NEEDS_REAUTH" | "REVOKED";
-    metadata: { login?: string; installationAccount?: string | null; installationId?: number | null } | null;
+    metadata: {
+      login?: string;
+      installationAccount?: string | null;
+      installationId?: number | null;
+      email?: string | null;
+    } | null;
     updatedAt: string;
   }[];
 }

@@ -2,6 +2,7 @@ import { run } from "@openai/agents";
 import type { Job } from "bullmq";
 import { Prisma, prisma } from "@ap/db";
 import { agentRegistry, type AgentRunContext } from "@ap/agents";
+import { isConnected } from "@ap/integrations";
 import { enqueueNotification, type AgentRunJob } from "@ap/jobs";
 import { logger } from "./logger";
 
@@ -70,6 +71,13 @@ export async function executeRun(runId: string) {
   }
 
   const definition = agentRegistry[record.agentConfig.type];
+  // Fail fast without spending tokens when the agent's data source isn't connected.
+  if (definition.requires && !(await isConnected(record.userId, definition.requires))) {
+    const name = definition.requires === "GITHUB" ? "GitHub" : "Google Calendar";
+    await fail(`Connect ${name} on the Integrations page to run this agent`);
+    log.info({ requires: definition.requires }, "skipped run: integration not connected");
+    return;
+  }
   const settings = (record.agentConfig.settings ?? {}) as { model?: string };
   const model = settings.model ?? process.env.OPENAI_MODEL ?? "gpt-5-mini";
   const input = (record.input as { text?: string } | null)?.text ?? definition.defaultInput;

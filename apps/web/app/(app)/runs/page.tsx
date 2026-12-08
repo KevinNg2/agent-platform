@@ -11,7 +11,7 @@ export default async function RunsPage({ searchParams }: { searchParams: Promise
 
   return (
     <>
-      <h1>Run history</h1>
+      <h1>Run History</h1>
       <p className="sub">Each run records its tool calls, tokens, cost and the proposals it created.</p>
 
       {runs.length === 0 ? (

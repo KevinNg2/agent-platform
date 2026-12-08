@@ -36,10 +36,10 @@ export async function seedDemoData(userId: string): Promise<void> {
     await tx.user.update({ where: { id: userId }, data: { timezone: "America/New_York" } });
 
     // Agents: schedules are display-only; the worker never runs agents for demo users.
-    const [taskManager, githubTracker] = await Promise.all([
+    const [taskManager, githubTracker, calendarAssistant] = await Promise.all([
       tx.agentConfig.create({ data: { userId, type: "TASK_MANAGER", schedule: "0 8 * * 1-5", settings: {} } }),
       tx.agentConfig.create({ data: { userId, type: "GITHUB_TRACKER", schedule: "0 17 * * 5", settings: {} } }),
-      tx.agentConfig.create({ data: { userId, type: "CALENDAR_ASSISTANT", schedule: null, enabled: false, settings: {} } }),
+      tx.agentConfig.create({ data: { userId, type: "CALENDAR_ASSISTANT", schedule: "30 7 * * 1-5", settings: {} } }),
     ]);
 
     await tx.integration.create({
@@ -50,6 +50,16 @@ export async function seedDemoData(userId: string): Promise<void> {
         externalId: "demo",
         scopes: [],
         metadata: { login: "demo-user", installationId: 1, installationAccount: "demo-user", demo: true },
+      },
+    });
+    await tx.integration.create({
+      data: {
+        userId,
+        provider: "GOOGLE_CALENDAR",
+        status: "ACTIVE",
+        externalId: "demo",
+        scopes: [],
+        metadata: { email: "demo-user@example.com", demo: true },
       },
     });
 
@@ -146,6 +156,43 @@ export async function seedDemoData(userId: string): Promise<void> {
       },
     });
 
+    const calRun = await tx.agentRun.create({
+      data: {
+        userId,
+        agentConfigId: calendarAssistant.id,
+        trigger: "MANUAL",
+        status: "SUCCEEDED",
+        input: { text: "Brief me on tomorrow's meetings" },
+        model: "gpt-5-mini",
+        inputTokens: 6480,
+        outputTokens: 1120,
+        costUsd: 0.00386,
+        startedAt: ago(1 * H),
+        finishedAt: new Date(ago(1 * H).getTime() + 14_300),
+        createdAt: ago(1 * H),
+        toolCalls: json([
+          { name: "get_calendar_events", arguments: `{"from":"${localAt(1, 0)}","to":"${localAt(2, 0)}"}` },
+          { name: "list_tasks", arguments: '{"status":null,"limit":null}' },
+          { name: "find_free_slots", arguments: `{"from":"${localAt(1, 8)}","to":"${localAt(1, 11)}","minMinutes":30}` },
+          { name: "propose_calendar_event", arguments: '{"title":"Prep: Client demo with Acme",...}' },
+        ]),
+        output: json({
+          summary:
+            "Four meetings tomorrow, with the Acme client demo at 11:00 as the one that matters most. Standup and design review overlap from 9:30 to 9:45, and the afternoon is clear after 14:00 for the portfolio README.",
+          meetings: [
+            { eventId: "demo-standup", title: "Team standup", start: "09:15", end: "09:45", with: "Sam, Priya (+4)", briefing: "Daily sync. Mention the README is nearly done and that you're reviewing Sam's checkout PR.", prep: [] },
+            { eventId: "demo-design", title: "Design review: checkout flow", start: "09:30", end: "10:15", with: "Priya, Jordan", briefing: "Walkthrough of the new checkout screens. Useful context before you review Sam's PR.", prep: ["Skim the checkout PR so you can connect the design to the code"] },
+            { eventId: "demo-acme", title: "Client demo with Acme", start: "11:00", end: "12:00", with: "alex@acme.example (+2)", briefing: "Demo of the order history page to Acme. Goal: confirm the scope for the next milestone.", prep: ["Run through the demo once end to end", "Have the milestone scope doc open"] },
+            { eventId: "demo-1on1", title: "1:1 with manager", start: "13:30", end: "14:00", with: "Morgan", briefing: "Weekly 1:1. Good moment to raise the stalled cart refactor PR (#14).", prep: [] },
+          ],
+          flags: [
+            { kind: "conflict", detail: '"Team standup" (09:15-09:45) overlaps "Design review: checkout flow" (09:30-10:15)' },
+            { kind: "needs_rsvp", detail: "You haven't responded to the design review invite." },
+          ],
+        }),
+      },
+    });
+
     await tx.agentRun.create({
       data: {
         userId,
@@ -163,6 +210,22 @@ export async function seedDemoData(userId: string): Promise<void> {
 
     // Proposals
     const drafts: Omit<Prisma.ActionProposalCreateManyInput, "idempotencyKey">[] = [
+      {
+        userId,
+        runId: calRun.id,
+        actionType: "calendar.create_event",
+        risk: "LOW",
+        rationale: "The Acme client demo is the most important meeting tomorrow, and you have a free slot right before it.",
+        payload: json({
+          title: "Prep: Client demo with Acme",
+          start: localAt(1, 10, 15),
+          end: localAt(1, 10, 45),
+          description: "Run through the demo end to end and open the milestone scope doc. Proposed by the Calendar & Meeting Assistant.",
+          calendarId: "primary",
+        }),
+        expiresAt: new Date(Date.now() + 22 * H),
+        createdAt: ago(1 * H),
+      },
       {
         userId,
         runId: ghRun.id,
@@ -235,7 +298,7 @@ export async function seedDemoData(userId: string): Promise<void> {
       data: {
         userId,
         kind: "proposal.created",
-        title: "4 new suggestions to review",
+        title: "5 new suggestions to review",
         body: "Your agents ran this morning. Open the inbox to review.",
       },
     });

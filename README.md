@@ -1,7 +1,7 @@
 # Agent Platform
 
 A multi-platform AI agent platform where agents **propose** actions and humans **approve** them.
-Agents: Daily Task Manager (live), GitHub Progress Tracker (live), Calendar Assistant (phase 2).
+Agents: Daily Task Manager, GitHub Progress Tracker, and Calendar & Meeting Assistant.
 
 ## Architecture
 
@@ -74,6 +74,18 @@ Then copy the Client ID, a generated client secret, and the App's slug into `GIT
 
 If you change permissions on an existing App, approve the change on the installation (<https://github.com/settings/installations> → Configure → review request) before it takes effect.
 
+### Google Calendar setup
+
+Needed by the Calendar & Meeting Assistant and the Task Manager's focus-block proposals. In <https://console.cloud.google.com>:
+
+1. Create a project, then enable the **Google Calendar API** (APIs & Services → Library).
+2. **OAuth consent screen** (Google Auth Platform): user type **External**, publishing status **Testing**. Add your own Google account under **Test users**. Testing mode needs no Google verification, but only listed test users can connect, and their refresh tokens expire after 7 days (reconnect from the Integrations page).
+3. **Data access**: add the scope `https://www.googleapis.com/auth/calendar.events` (plus `openid` and `email`).
+4. **Clients** → Create client → **Web application**. Authorized redirect URI: `http://localhost:3000/integrations/google/callback` (and later `https://<your web app>/integrations/google/callback`).
+5. Copy the client ID and secret into `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`. The redirect URI defaults to `${WEB_APP_URL}/integrations/google/callback`; override it with `GOOGLE_OAUTH_REDIRECT_URI`.
+
+The app asks for one Calendar scope, `calendar.events` (read and write events, nothing else). Google lets users untick scopes on the consent screen, so the callback checks it was granted.
+
 ### Demo mode
 
 Set `DEMO_ENABLED=true` to add a **Try the demo** button to the sign-in page. It signs visitors into a shared demo account (created in Clerk automatically, see `DEMO_USER_EMAIL`) with sample tasks, runs and proposals, using a one-time Clerk sign-in token.
@@ -113,6 +125,9 @@ Clerk production instances require a domain you own; a Clerk **development** ins
 | POST | `/integrations/github/connect` | Returns the GitHub authorize URL (signed 10-min state) |
 | POST | `/integrations/github/callback` | `{code, state}` from the web app; state must match the signed-in user |
 | DELETE | `/integrations/github` | Revoke the grant and wipe tokens |
+| POST | `/integrations/google/connect` | Returns the Google consent URL (signed 10-min state; 503 if Google isn't configured) |
+| POST | `/integrations/google/callback` | `{code, state}` from the web app; checks the state user and that calendar access was granted |
+| DELETE | `/integrations/google` | Revoke the grant on Google and wipe tokens |
 | POST | `/demo/reset` | Reseed the demo account's sample data (demo account only) |
 | POST | `/devices` | Register Expo / Web Push token |
 | GET | `/notifications` | In-app notifications |
@@ -121,7 +136,8 @@ Public (no session): `POST /demo/session` returns a one-time sign-in ticket for 
 
 ## Known limitations / next steps
 
-- GitHub connect is built (Integrations page, or `npm run github:connect-url -w @ap/api -- <clerk email>`). Google Calendar connect is not yet.
+- The Calendar & Meeting Assistant reads the primary calendar only and briefs one day per run.
+- Google OAuth in Testing mode: refresh tokens expire after 7 days. Publishing the app removes that limit but requires Google verification for the Calendar scope.
 - The GitHub tracker reads commits on each repo's default branch only.
 - A worker crash mid-execution leaves a proposal in `EXECUTING`. Add a sweep that reconciles stale `EXECUTING` rows.
 - Web Push delivery is stubbed. Expo push works.
