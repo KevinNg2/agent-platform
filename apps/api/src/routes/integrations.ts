@@ -62,7 +62,12 @@ devIntegrationsRouter.get("/github/callback", async (req, res) => {
     ? `<h1>GitHub connected</h1><p>Signed in as <b>${escapeHtml(connection.login)}</b>, installation ${connection.installationId}. You can close this tab.</p>`
     : `<h1>Almost there</h1><p>Authorized as <b>${escapeHtml(connection.login)}</b>, but the App isn't installed on any repos yet.</p>
        <p><a href="${escapeHtml(githubInstallUrl(createOAuthState(userId, "GITHUB")))}">Install it and pick repos &rarr;</a></p>`;
-  res.type("html").send(`<!doctype html><meta charset="utf-8"><title>GitHub</title><body style="font-family:system-ui;max-width:40rem;margin:4rem auto">${body}</body>`);
+  const back = `${process.env.WEB_APP_URL ?? "http://localhost:3000"}/integrations`;
+  res
+    .type("html")
+    .send(
+      `<!doctype html><meta charset="utf-8"><title>GitHub</title><body style="font-family:system-ui;max-width:40rem;margin:4rem auto">${body}<p><a href="${escapeHtml(back)}">&larr; Back to the app</a></p></body>`,
+    );
 });
 
 function verifyStateOr400(state: string) {

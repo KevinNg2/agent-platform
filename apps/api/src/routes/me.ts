@@ -21,7 +21,7 @@ meRouter.get("/me", async (req, res) => {
   const user = currentUser(req);
   const integrations = await prisma.integration.findMany({
     where: { userId: user.id },
-    select: { provider: true, status: true, scopes: true, updatedAt: true },
+    select: { provider: true, status: true, scopes: true, metadata: true, updatedAt: true },
   });
   res.json({ user, integrations });
 });
