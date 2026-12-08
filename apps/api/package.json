@@ -1,0 +1,32 @@
+{
+  "name": "@ap/api",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "tsx watch --env-file=../../.env --import ./src/instrument.mjs src/index.ts",
+    "start": "tsx --import ./src/instrument.mjs src/index.ts",
+    "typecheck": "tsc --noEmit",
+    "github:connect-url": "tsx --env-file=../../.env scripts/github-connect-url.ts"
+  },
+  "dependencies": {
+    "@ap/db": "*",
+    "@ap/jobs": "*",
+    "@ap/shared": "*",
+    "@clerk/express": "^2",
+    "@sentry/node": "*",
+    "cors": "^2",
+    "express": "^5",
+    "helmet": "^8",
+    "pino": "^9",
+    "pino-http": "^10",
+    "zod": "^4",
+    "@ap/agents": "*",
+    "@ap/integrations": "*"
+  },
+  "devDependencies": {
+    "@types/cors": "^2",
+    "@types/express": "^5",
+    "pino-pretty": "^13"
+  }
+}

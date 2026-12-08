@@ -1,0 +1,337 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Agent Platform — UI mockup</title>
+<!--
+  Static, clickable wireframe for planning the Next.js web app (apps/web) and Expo app.
+  Sample data mirrors the Prisma models: ActionProposal, AgentRun, AgentConfig, Task, Integration.
+  Open directly in a browser; no build step.
+-->
+<style>
+  :root {
+    --bg: #f6f7f9; --panel: #fff; --ink: #1d2433; --muted: #667085; --line: #e4e7ec;
+    --accent: #3b5bdb; --accent-soft: #edf2ff;
+    --low: #2b8a3e; --low-bg: #ebfbee; --med: #b35c00; --med-bg: #fff4e6; --high: #c92a2a; --high-bg: #fff5f5;
+    --radius: 10px;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 14px/1.45 system-ui, -apple-system, Segoe UI, sans-serif; color: var(--ink); background: var(--bg); }
+  a { color: var(--accent); text-decoration: none; }
+  .app { display: grid; grid-template-columns: 220px 1fr; min-height: 100vh; }
+  nav { background: #111827; color: #cbd5e1; padding: 18px 12px; display: flex; flex-direction: column; gap: 4px; }
+  nav .brand { color: #fff; font-weight: 700; font-size: 16px; padding: 0 10px 16px; }
+  nav button { all: unset; cursor: pointer; padding: 9px 10px; border-radius: 8px; display: flex; justify-content: space-between; align-items: center; }
+  nav button:hover { background: #1f2937; }
+  nav button.active { background: #374151; color: #fff; }
+  nav .count { background: var(--accent); color: #fff; border-radius: 999px; font-size: 11px; padding: 1px 7px; }
+  nav .spacer { flex: 1; }
+  nav .user { font-size: 12px; padding: 10px; border-top: 1px solid #1f2937; }
+  main { padding: 24px 32px; max-width: 1200px; }
+  h1 { font-size: 22px; margin: 0 0 4px; }
+  h2 { font-size: 15px; margin: 0 0 12px; }
+  .sub { color: var(--muted); margin: 0 0 20px; }
+  .grid { display: grid; gap: 16px; }
+  .g4 { grid-template-columns: repeat(4, 1fr); }
+  .g2 { grid-template-columns: 1fr 1fr; }
+  .g32 { grid-template-columns: 3fr 2fr; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 16px; }
+  .stat .label { color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: .04em; }
+  .stat .value { font-size: 26px; font-weight: 700; margin-top: 4px; }
+  .stat .hint { color: var(--muted); font-size: 12px; }
+  .row { display: flex; align-items: center; gap: 10px; }
+  .between { justify-content: space-between; }
+  .list > * + * { border-top: 1px solid var(--line); }
+  .item { padding: 12px 0; }
+  .muted { color: var(--muted); }
+  .small { font-size: 12px; }
+  .badge { display: inline-block; font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 999px; background: #f2f4f7; color: #344054; }
+  .LOW { background: var(--low-bg); color: var(--low); }
+  .MEDIUM { background: var(--med-bg); color: var(--med); }
+  .HIGH { background: var(--high-bg); color: var(--high); }
+  .SUCCEEDED, .EXECUTED, .ACTIVE { background: var(--low-bg); color: var(--low); }
+  .FAILED, .NEEDS_REAUTH { background: var(--high-bg); color: var(--high); }
+  .RUNNING, .PENDING { background: var(--accent-soft); color: var(--accent); }
+  .btn { all: unset; cursor: pointer; padding: 7px 12px; border-radius: 8px; border: 1px solid var(--line); background: #fff; font-weight: 600; font-size: 13px; }
+  .btn.primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .btn.danger { color: var(--high); }
+  .btn:hover { filter: brightness(.97); }
+  pre { background: #0f172a; color: #e2e8f0; padding: 12px; border-radius: 8px; font-size: 12px; overflow: auto; margin: 8px 0 0; }
+  .split { display: grid; grid-template-columns: 360px 1fr; gap: 16px; }
+  .pick { cursor: pointer; padding: 12px; border-radius: 8px; }
+  .pick:hover { background: #f9fafb; }
+  .pick.sel { background: var(--accent-soft); }
+  label { display: block; font-size: 12px; color: var(--muted); margin: 10px 0 4px; }
+  input, textarea, select { width: 100%; font: inherit; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; background: #fff; }
+  textarea { min-height: 90px; resize: vertical; }
+  .timeline { position: relative; margin-left: 8px; padding-left: 20px; border-left: 2px solid var(--line); }
+  .timeline .step { position: relative; padding: 6px 0 14px; }
+  .timeline .step::before { content: ""; position: absolute; left: -27px; top: 10px; width: 12px; height: 12px; border-radius: 50%; background: #fff; border: 2px solid var(--accent); }
+  .timeline .step.propose::before { border-color: var(--med); background: var(--med-bg); }
+  .bar { height: 8px; background: #f2f4f7; border-radius: 999px; overflow: hidden; }
+  .bar > div { height: 100%; background: var(--accent); }
+  table { width: 100%; border-collapse: collapse; }
+  th, td { text-align: left; padding: 10px 8px; border-bottom: 1px solid var(--line); }
+  th { font-size: 12px; color: var(--muted); font-weight: 600; }
+  .toggle { width: 36px; height: 20px; border-radius: 999px; background: var(--accent); position: relative; display: inline-block; }
+  .toggle::after { content: ""; position: absolute; right: 2px; top: 2px; width: 16px; height: 16px; border-radius: 50%; background: #fff; }
+  .toggle.off { background: #d0d5dd; } .toggle.off::after { right: auto; left: 2px; }
+  .phone { width: 300px; height: 600px; border: 10px solid #111827; border-radius: 36px; background: var(--bg); overflow: hidden; display: flex; flex-direction: column; }
+  .phone header { background: #fff; padding: 14px; font-weight: 700; border-bottom: 1px solid var(--line); }
+  .phone .body { padding: 10px; overflow: auto; flex: 1; }
+  .phone .tabs { display: flex; justify-content: space-around; background: #fff; border-top: 1px solid var(--line); padding: 10px 0 14px; font-size: 11px; color: var(--muted); }
+  .note { border-left: 3px solid var(--accent); background: var(--accent-soft); padding: 10px 12px; border-radius: 6px; font-size: 13px; margin-top: 16px; }
+  .hidden { display: none; }
+</style>
+</head>
+<body>
+<div class="app">
+  <nav id="nav">
+    <div class="brand">⚡ Agent Platform</div>
+    <button data-view="dashboard" class="active">Dashboard</button>
+    <button data-view="inbox">Approval inbox <span class="count" id="pendingCount"></span></button>
+    <button data-view="agents">Agents</button>
+    <button data-view="runs">Run history</button>
+    <button data-view="tasks">Tasks</button>
+    <button data-view="integrations">Integrations</button>
+    <button data-view="mobile">Mobile (Expo)</button>
+    <div class="spacer"></div>
+    <div class="user">KevinNg2 · America/New_York<br /><span class="muted">Demo data</span></div>
+  </nav>
+  <main id="main"></main>
+</div>
+
+<script>
+// ---------- Sample data (shapes follow packages/db/prisma/schema.prisma) ----------
+const proposals = [
+  { id: "p1", agent: "GITHUB_TRACKER", actionType: "github.create_issue", risk: "MEDIUM", status: "PENDING", age: "2h",
+    rationale: "PR #14 has had no activity for 12 days and is blocking the checkout redesign.",
+    payload: { repo: "KevinNg2/GameStore", title: "Decide on stalled PR #14 (cart refactor)", body: "PR #14 hasn't been updated since Nov 25.\n\n- [ ] Rebase on main\n- [ ] Request review or close", labels: ["follow-up"] } },
+  { id: "p2", agent: "TASK_MANAGER", actionType: "calendar.create_event", risk: "LOW", status: "PENDING", age: "35m",
+    rationale: "You have a free 2h gap and 'Finish portfolio README' is due tomorrow.",
+    payload: { title: "Focus: Finish portfolio README", start: "2026-12-08T13:00:00-05:00", end: "2026-12-08T15:00:00-05:00", calendarId: "primary" } },
+  { id: "p3", agent: "TASK_MANAGER", actionType: "task.update", risk: "LOW", status: "PENDING", age: "35m",
+    rationale: "This task is 3 days overdue; moving it to Thursday keeps today realistic.",
+    payload: { taskId: "t3", patch: { dueAt: "2026-12-10T17:00:00-05:00", priority: 1 } } },
+  { id: "p4", agent: "TASK_MANAGER", actionType: "task.create", risk: "LOW", status: "EXECUTED", age: "1d",
+    rationale: "You mentioned reviewing Sam's PR tomorrow.", payload: { title: "Review Sam's PR", priority: 2 } },
+];
+const runs = [
+  { id: "r1", agent: "GITHUB_TRACKER", trigger: "SCHEDULE", status: "SUCCEEDED", when: "Today 08:00", dur: "18.2s", tokensIn: 9120, tokensOut: 1340, cost: 0.0049, proposals: 1,
+    summary: "Solid week: 11 commits across GameStore and swim, and 2 PRs merged. PR #14 in GameStore has stalled for 12 days.",
+    calls: [
+      ["list_repos", '{"activeWithinDays":7}', "3 repos"],
+      ["get_repo_activity", '{"repo":"KevinNg2/GameStore","sinceDays":7}', "8 commits, 3 PRs"],
+      ["get_repo_activity", '{"repo":"KevinNg2/swim","sinceDays":7}', "3 commits"],
+      ["get_pull_request_queue", "{}", "2 authored, 0 review requests"],
+      ["list_open_issues", '{"repo":"KevinNg2/GameStore"}', "4 open issues"],
+      ["propose_github_issue", '{"repo":"KevinNg2/GameStore",…}', "Proposal p1 created"],
+    ] },
+  { id: "r2", agent: "TASK_MANAGER", trigger: "SCHEDULE", status: "SUCCEEDED", when: "Today 08:00", dur: "9.7s", tokensIn: 5210, tokensOut: 880, cost: 0.0029, proposals: 2,
+    summary: "4 meetings today with a 2h gap after lunch. Focus on the portfolio README first; it's due tomorrow.",
+    calls: [["list_tasks", "{}", "7 open tasks"], ["get_calendar_events", '{"from":"…","to":"…"}', "4 events"], ["propose_calendar_event", "{…}", "Proposal p2"], ["propose_update_task", "{…}", "Proposal p3"]] },
+  { id: "r3", agent: "GITHUB_TRACKER", trigger: "MANUAL", status: "FAILED", when: "Yesterday 16:24", dur: "6.0s", tokensIn: 0, tokensOut: 0, cost: 0, proposals: 0,
+    summary: null, error: "429 credit_balance_exhausted", calls: [] },
+];
+const agents = [
+  { type: "TASK_MANAGER", name: "Daily Task Manager", enabled: true, schedule: "Weekdays 8:00am", cron: "0 8 * * 1-5", model: "gpt-5-mini", lastRun: "Today 08:00", needs: [] },
+  { type: "GITHUB_TRACKER", name: "GitHub Progress Tracker", enabled: true, schedule: "Fridays 5:00pm", cron: "0 17 * * 5", model: "gpt-5-mini", lastRun: "Today 08:00", needs: ["GitHub"] },
+  { type: "CALENDAR_ASSISTANT", name: "Calendar & Meeting Assistant", enabled: false, schedule: "—", cron: null, model: "gpt-5-mini", lastRun: "Never", needs: ["Google Calendar"], soon: true },
+];
+const tasks = [
+  { id: "t1", title: "Finish portfolio README", priority: 1, due: "Tomorrow", status: "IN_PROGRESS", source: "manual" },
+  { id: "t2", title: "Review Sam's PR", priority: 2, due: "Tomorrow", status: "TODO", source: "agent:TASK_MANAGER" },
+  { id: "t3", title: "Write ADR: proposal/executor split", priority: 2, due: "3 days overdue", status: "TODO", source: "manual" },
+  { id: "t4", title: "Record 2-minute demo video", priority: 3, due: "Dec 20", status: "TODO", source: "manual" },
+];
+const integrations = [
+  { provider: "GitHub", status: "ACTIVE", detail: "KevinNg2 · installed on all repositories (50)", action: "Configure repos" },
+  { provider: "Google Calendar", status: "NOT_CONNECTED", detail: "Needed by Calendar Assistant and focus-block proposals", action: "Connect" },
+  { provider: "Push notifications", status: "ACTIVE", detail: "1 iPhone (Expo) · Web push not enabled", action: "Manage devices" },
+];
+const agentLabel = (t) => agents.find((a) => a.type === t)?.name ?? t;
+const actionLabel = { "github.create_issue": "Create GitHub issue", "calendar.create_event": "Create calendar event", "task.update": "Update task", "task.create": "Create task" };
+const pending = () => proposals.filter((p) => p.status === "PENDING");
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+
+// ---------- Views ----------
+const views = {
+  dashboard() {
+    const totalCost = runs.reduce((s, r) => s + r.cost, 0);
+    return `
+    <h1>Good morning, Kevin</h1>
+    <p class="sub">Monday, Dec 8 · Your agents ran at 8:00am</p>
+    <div class="grid g4">
+      ${stat("Awaiting approval", pending().length, "across 2 agents")}
+      ${stat("Runs (7 days)", runs.length, `${runs.filter((r) => r.status === "FAILED").length} failed`)}
+      ${stat("Actions executed", 12, "this week")}
+      ${stat("AI spend (7 days)", "$" + totalCost.toFixed(3), "of $1.00 daily budget")}
+    </div>
+    <div class="grid g32" style="margin-top:16px">
+      <div class="card">
+        <div class="row between"><h2>Needs your approval</h2><a href="#" data-go="inbox">Open inbox →</a></div>
+        <div class="list">${pending().map(proposalRow).join("")}</div>
+      </div>
+      <div class="card">
+        <h2>Latest briefings</h2>
+        <div class="list">${runs.filter((r) => r.summary).map((r) => `
+          <div class="item"><div class="row between"><b>${agentLabel(r.agent)}</b><span class="muted small">${r.when}</span></div>
+          <div style="margin-top:4px">${esc(r.summary)}</div></div>`).join("")}</div>
+      </div>
+    </div>
+    <div class="grid g2" style="margin-top:16px">
+      <div class="card">
+        <h2>Today's focus</h2>
+        <div class="list">${tasks.slice(0, 3).map((t) => `<div class="item row between"><span>${esc(t.title)}</span><span class="badge ${t.priority === 1 ? "HIGH" : ""}">P${t.priority} · ${t.due}</span></div>`).join("")}</div>
+      </div>
+      <div class="card">
+        <h2>Agents</h2>
+        <div class="list">${agents.map((a) => `<div class="item row between"><span>${a.name}</span><span class="muted small">${a.soon ? "Coming soon" : "Next: " + a.schedule}</span></div>`).join("")}</div>
+      </div>
+    </div>
+    ${note("The dashboard is the landing page. Everything links to the inbox, because approving proposals is the core action.")}`;
+  },
+
+  inbox(selId = pending()[0]?.id) {
+    const sel = proposals.find((p) => p.id === selId) ?? pending()[0];
+    return `
+    <h1>Approval inbox</h1>
+    <p class="sub">Agents never act on their own. Review, edit, then approve or reject.</p>
+    <div class="split">
+      <div class="card" style="padding:8px">
+        ${pending().map((p) => `<div class="pick ${p.id === sel?.id ? "sel" : ""}" data-pick="${p.id}">
+          <div class="row between"><b>${actionLabel[p.actionType]}</b><span class="badge ${p.risk}">${p.risk}</span></div>
+          <div class="small muted">${agentLabel(p.agent)} · ${p.age} ago</div>
+          <div class="small" style="margin-top:4px">${esc(p.rationale)}</div></div>`).join("")}
+      </div>
+      <div class="card">${sel ? proposalDetail(sel) : "<p class='muted'>Inbox zero 🎉</p>"}</div>
+    </div>
+    ${note("Each action type in packages/shared/src/actions.ts gets its own edit form, built from its Zod schema. The API checks the payload again on approval, and the worker checks it once more before running it.")}`;
+  },
+
+  agents() {
+    return `
+    <h1>Agents</h1><p class="sub">Turn agents on or off, set schedules, and start a run manually.</p>
+    <div class="grid" style="grid-template-columns:repeat(3,1fr)">
+      ${agents.map((a) => `<div class="card">
+        <div class="row between"><h2 style="margin:0">${a.name}</h2><span class="toggle ${a.enabled ? "" : "off"}"></span></div>
+        <p class="muted small">${a.soon ? "Coming in phase 2" : "Last run: " + a.lastRun}</p>
+        <label>Schedule</label><input value="${a.schedule}" ${a.soon ? "disabled" : ""}/>
+        <div class="small muted">cron: ${a.cron ?? "none"}</div>
+        <label>Model</label><select ${a.soon ? "disabled" : ""}><option>${a.model}</option></select>
+        <label>Requires</label><div>${a.needs.length ? a.needs.map((n) => `<span class="badge">${n}</span>`).join(" ") : '<span class="muted small">Nothing</span>'}</div>
+        <label>Instruction for a manual run (optional)</label><input placeholder="e.g. Focus on GameStore, last 30 days" ${a.soon ? "disabled" : ""}/>
+        <div class="row" style="margin-top:12px"><button class="btn primary" ${a.soon ? "disabled" : ""}>Run now</button><a href="#" data-go="runs" class="small">History →</a></div>
+      </div>`).join("")}
+    </div>`;
+  },
+
+  runs(selId = "r1") {
+    const r = runs.find((x) => x.id === selId) ?? runs[0];
+    return `
+    <h1>Run history</h1><p class="sub">Every run records its tool calls, tokens, cost and resulting proposals.</p>
+    <div class="card" style="padding:0 8px">
+      <table><thead><tr><th>Agent</th><th>Trigger</th><th>Status</th><th>When</th><th>Duration</th><th>Tokens</th><th>Cost</th><th>Proposals</th></tr></thead>
+      <tbody>${runs.map((x) => `<tr class="pick ${x.id === r.id ? "sel" : ""}" data-run="${x.id}">
+        <td>${agentLabel(x.agent)}</td><td><span class="badge">${x.trigger}</span></td><td><span class="badge ${x.status}">${x.status}</span></td>
+        <td>${x.when}</td><td>${x.dur}</td><td>${(x.tokensIn + x.tokensOut).toLocaleString()}</td><td>$${x.cost.toFixed(4)}</td><td>${x.proposals}</td></tr>`).join("")}</tbody></table>
+    </div>
+    <div class="grid g32" style="margin-top:16px">
+      <div class="card"><h2>Trace · ${agentLabel(r.agent)}</h2>
+        ${r.error ? `<div class="badge FAILED">${esc(r.error)}</div>` : ""}
+        <div class="timeline">${r.calls.map(([name, args, result]) => `<div class="step ${name.startsWith("propose") ? "propose" : ""}">
+          <b>${name}</b> <span class="muted small">${esc(args)}</span><div class="small">→ ${esc(result)}</div></div>`).join("") || '<p class="muted">No tool calls.</p>'}</div>
+      </div>
+      <div class="card"><h2>Output</h2><p>${r.summary ? esc(r.summary) : '<span class="muted">No output</span>'}</p>
+        <label>Tokens (in / out)</label>
+        <div class="bar"><div style="width:${r.tokensIn + r.tokensOut ? (r.tokensIn / (r.tokensIn + r.tokensOut)) * 100 : 0}%"></div></div>
+        <div class="small muted">${r.tokensIn.toLocaleString()} in · ${r.tokensOut.toLocaleString()} out</div>
+      </div>
+    </div>
+    ${note("The trace viewer is a strong portfolio piece: it shows the agent's reasoning path and what it cost.")}`;
+  },
+
+  tasks() {
+    return `
+    <h1>Tasks</h1><p class="sub">Your own task list. The Task Manager agent proposes changes to it.</p>
+    <div class="card"><div class="row" style="margin-bottom:12px"><input placeholder="Add a task… e.g. “review Sam's PR tomorrow”" /><button class="btn primary">Add</button></div>
+      <table><thead><tr><th></th><th>Title</th><th>Priority</th><th>Due</th><th>Status</th><th>Source</th></tr></thead>
+      <tbody>${tasks.map((t) => `<tr><td><input type="checkbox" style="width:auto"/></td><td>${esc(t.title)}</td>
+        <td><span class="badge ${t.priority === 1 ? "HIGH" : ""}">P${t.priority}</span></td><td class="${t.due.includes("overdue") ? "" : "muted"}" style="${t.due.includes("overdue") ? "color:var(--high)" : ""}">${t.due}</td>
+        <td><span class="badge">${t.status}</span></td><td class="small muted">${t.source}</td></tr>`).join("")}</tbody></table>
+    </div>`;
+  },
+
+  integrations() {
+    return `
+    <h1>Integrations</h1><p class="sub">Accounts your agents can read from. Tokens are stored encrypted.</p>
+    <div class="grid">${integrations.map((i) => `<div class="card row between">
+      <div><b>${i.provider}</b> <span class="badge ${i.status}">${i.status.replace("_", " ")}</span><div class="muted small">${i.detail}</div></div>
+      <div class="row">${i.status === "ACTIVE" && i.provider === "GitHub" ? '<button class="btn danger">Disconnect</button>' : ""}<button class="btn ${i.status === "ACTIVE" ? "" : "primary"}">${i.action}</button></div>
+    </div>`).join("")}</div>
+    ${note("“Connect GitHub” calls POST /v1/integrations/github/connect and redirects. The callback page at /integrations/github/callback forwards {code, state} to the API. Both routes already exist.")}`;
+  },
+
+  mobile() {
+    const p = pending()[0];
+    return `
+    <h1>Mobile (Expo)</h1><p class="sub">Mobile focuses on fast approvals from a push notification.</p>
+    <div class="row" style="align-items:flex-start;gap:40px">
+      <div class="phone"><header>Inbox · ${pending().length}</header><div class="body">
+        ${pending().map((x) => `<div class="card" style="margin-bottom:8px;padding:12px"><div class="row between"><b class="small">${actionLabel[x.actionType]}</b><span class="badge ${x.risk}">${x.risk}</span></div>
+        <div class="small" style="margin:6px 0">${esc(x.rationale)}</div><div class="row"><button class="btn primary">Approve</button><button class="btn">Edit</button><button class="btn danger">✕</button></div></div>`).join("")}
+      </div><div class="tabs"><span style="color:var(--accent)">● Inbox</span><span>Today</span><span>Tasks</span><span>Settings</span></div></div>
+      <div class="phone"><header>Today</header><div class="body">
+        <div class="card" style="padding:12px;margin-bottom:8px"><b class="small">🔔 Push notification</b><div class="small">1 new suggestion to review: ${esc(actionLabel[p.actionType])}</div></div>
+        ${runs.filter((r) => r.summary).map((r) => `<div class="card" style="padding:12px;margin-bottom:8px"><b class="small">${agentLabel(r.agent)}</b><div class="small">${esc(r.summary)}</div></div>`).join("")}
+      </div><div class="tabs"><span>Inbox</span><span style="color:var(--accent)">● Today</span><span>Tasks</span><span>Settings</span></div></div>
+      <div style="max-width:320px">${note("The mobile app has 4 tabs. It reuses the same API and Zod schemas from packages/shared, so it adds no new backend work. Push notifications already work through Expo.")}</div>
+    </div>`;
+  },
+};
+
+// ---------- Components ----------
+function stat(label, value, hint) {
+  return `<div class="card stat"><div class="label">${label}</div><div class="value">${value}</div><div class="hint">${hint}</div></div>`;
+}
+function proposalRow(p) {
+  return `<div class="item row between"><div><div class="row"><b>${actionLabel[p.actionType]}</b><span class="badge ${p.risk}">${p.risk}</span></div>
+    <div class="small muted">${agentLabel(p.agent)} · ${esc(p.rationale)}</div></div>
+    <div class="row"><button class="btn" data-go="inbox" data-sel="${p.id}">Review</button></div></div>`;
+}
+function proposalDetail(p) {
+  const fields = Object.entries(p.payload).map(([k, v]) => {
+    const val = typeof v === "object" ? JSON.stringify(v) : String(v);
+    return `<label>${k}</label>${String(val).length > 60 || k === "body" ? `<textarea>${esc(val)}</textarea>` : `<input value="${esc(val)}"/>`}`;
+  }).join("");
+  return `<div class="row between"><h2 style="margin:0">${actionLabel[p.actionType]}</h2><span class="badge ${p.risk}">${p.risk} risk</span></div>
+    <p class="muted small">Proposed by ${agentLabel(p.agent)} · ${p.age} ago · expires in ${p.risk === "LOW" ? "22h" : "70h"}</p>
+    <div class="note" style="margin-top:0"><b>Why:</b> ${esc(p.rationale)}</div>
+    ${fields}
+    <details style="margin-top:12px"><summary class="small muted">Raw payload</summary><pre>${esc(JSON.stringify(p.payload, null, 2))}</pre></details>
+    <div class="row" style="margin-top:16px"><button class="btn primary">Approve</button><button class="btn">Approve with edits</button><button class="btn danger">Reject</button></div>`;
+}
+function note(t) { return `<div class="note">📝 ${t}</div>`; }
+
+// ---------- Router ----------
+let current = "dashboard";
+function show(view, arg) {
+  current = view;
+  document.getElementById("main").innerHTML = views[view](arg);
+  document.querySelectorAll("nav button").forEach((b) => b.classList.toggle("active", b.dataset.view === view));
+  document.getElementById("pendingCount").textContent = pending().length;
+}
+document.addEventListener("click", (e) => {
+  const t = e.target.closest("[data-view],[data-go],[data-pick],[data-run]");
+  if (!t) return;
+  e.preventDefault();
+  if (t.dataset.view) show(t.dataset.view);
+  else if (t.dataset.go) show(t.dataset.go, t.dataset.sel);
+  else if (t.dataset.pick) show("inbox", t.dataset.pick);
+  else if (t.dataset.run) show("runs", t.dataset.run);
+});
+show("dashboard");
+</script>
+</body>
+</html>

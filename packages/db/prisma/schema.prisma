@@ -1,0 +1,235 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        String   @id @default(cuid())
+  clerkId   String   @unique
+  email     String   @unique
+  timezone  String   @default("UTC")
+  isDemo    Boolean  @default(false)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  integrations  Integration[]
+  agents        AgentConfig[]
+  runs          AgentRun[]
+  proposals     ActionProposal[]
+  tasks         Task[]
+  devices       PushDevice[]
+  notifications Notification[]
+  auditLogs     AuditLog[]
+}
+
+// ---------- Integrations ----------
+
+enum Provider {
+  GITHUB
+  GOOGLE_CALENDAR
+}
+
+enum IntegrationStatus {
+  ACTIVE
+  NEEDS_REAUTH
+  REVOKED
+}
+
+model Integration {
+  id              String            @id @default(cuid())
+  userId          String
+  provider        Provider
+  status          IntegrationStatus @default(ACTIVE)
+  externalId      String? // GitHub installation id, Google account id
+  accessTokenEnc  String? // AES-256-GCM, see packages/integrations/src/crypto.ts
+  refreshTokenEnc String?
+  expiresAt       DateTime?
+  scopes          String[]
+  metadata        Json? // selected repos, calendar ids, watch channel info
+  createdAt       DateTime          @default(now())
+  updatedAt       DateTime          @updatedAt
+  user            User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, provider])
+}
+
+// ---------- Agents ----------
+
+enum AgentType {
+  GITHUB_TRACKER
+  CALENDAR_ASSISTANT
+  TASK_MANAGER
+}
+
+model AgentConfig {
+  id        String     @id @default(cuid())
+  userId    String
+  type      AgentType
+  enabled   Boolean    @default(true)
+  schedule  String? // cron, e.g. "0 8 * * 1-5", evaluated in User.timezone
+  settings  Json       @default("{}")
+  createdAt DateTime   @default(now())
+  updatedAt DateTime   @updatedAt
+  user      User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  runs      AgentRun[]
+
+  @@unique([userId, type])
+}
+
+enum RunTrigger {
+  SCHEDULE
+  WEBHOOK
+  MANUAL
+  CHAT
+}
+
+enum RunStatus {
+  QUEUED
+  RUNNING
+  SUCCEEDED
+  FAILED
+}
+
+model AgentRun {
+  id            String           @id @default(cuid())
+  userId        String
+  agentConfigId String
+  trigger       RunTrigger
+  status        RunStatus        @default(QUEUED)
+  input         Json?
+  output        Json?
+  traceId       String?
+  toolCalls     Json? // [{ name, arguments }]
+  model         String?
+  inputTokens   Int?
+  outputTokens  Int?
+  costUsd       Decimal?         @db.Decimal(10, 6)
+  error         String?
+  startedAt     DateTime?
+  finishedAt    DateTime?
+  createdAt     DateTime         @default(now())
+  user          User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  agentConfig   AgentConfig      @relation(fields: [agentConfigId], references: [id], onDelete: Cascade)
+  proposals     ActionProposal[]
+
+  @@index([userId, createdAt])
+}
+
+// ---------- Human-in-the-loop ----------
+
+enum ProposalStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  EXECUTING
+  EXECUTED
+  FAILED
+  EXPIRED
+}
+
+enum RiskLevel {
+  LOW
+  MEDIUM
+  HIGH
+}
+
+model ActionProposal {
+  id             String         @id @default(cuid())
+  userId         String
+  runId          String
+  actionType     String // key of actionDefinitions in @ap/shared
+  payload        Json
+  editedPayload  Json?
+  rationale      String
+  risk           RiskLevel      @default(LOW)
+  status         ProposalStatus @default(PENDING)
+  idempotencyKey String         @unique
+  expiresAt      DateTime
+  decidedAt      DateTime?
+  executedAt     DateTime?
+  result         Json?
+  error          String?
+  createdAt      DateTime       @default(now())
+  user           User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  run            AgentRun       @relation(fields: [runId], references: [id], onDelete: Cascade)
+
+  @@index([userId, status])
+}
+
+// ---------- Tasks ----------
+
+enum TaskStatus {
+  TODO
+  IN_PROGRESS
+  DONE
+  ARCHIVED
+}
+
+model Task {
+  id          String     @id @default(cuid())
+  userId      String
+  title       String
+  notes       String?
+  status      TaskStatus @default(TODO)
+  priority    Int        @default(2) // 1 high .. 3 low
+  dueAt       DateTime?
+  estimateMin Int?
+  scheduledAt DateTime?
+  source      String? // "manual", "agent:TASK_MANAGER", "github:owner/repo#42"
+  externalRef String?
+  completedAt DateTime?
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+  user        User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, status, dueAt])
+}
+
+// ---------- Notifications ----------
+
+enum DevicePlatform {
+  EXPO
+  WEB
+}
+
+model PushDevice {
+  id        String         @id @default(cuid())
+  userId    String
+  platform  DevicePlatform
+  token     String         @unique // Expo push token or serialized Web Push subscription
+  lastSeen  DateTime       @default(now())
+  createdAt DateTime       @default(now())
+  user      User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model Notification {
+  id        String    @id @default(cuid())
+  userId    String
+  kind      String // "proposal.created", "briefing.daily"
+  title     String
+  body      String
+  data      Json?
+  readAt    DateTime?
+  createdAt DateTime  @default(now())
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+}
+
+model AuditLog {
+  id         String   @id @default(cuid())
+  userId     String
+  actor      String // "user", "agent:TASK_MANAGER", "system"
+  action     String
+  targetType String?
+  targetId   String?
+  metadata   Json?
+  createdAt  DateTime @default(now())
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+}
