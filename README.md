@@ -1,5 +1,7 @@
 # Agent Platform
 
+[![CI](https://github.com/KevinNg2/agent-platform/actions/workflows/ci.yml/badge.svg)](https://github.com/KevinNg2/agent-platform/actions/workflows/ci.yml)
+
 A multi-platform AI agent platform where agents **propose** actions and humans **approve** them.
 Agents: Daily Task Manager, GitHub Progress Tracker, and Calendar & Meeting Assistant.
 

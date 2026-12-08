@@ -1,0 +1,41 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [master]
+
+# A newer push to the same branch or PR cancels the older run.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: Typecheck and test
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      # Prisma reads this when generating the client; nothing connects to it (no test touches a database).
+      DATABASE_URL: postgresql://ci:ci@localhost:5432/ci
+      TURBO_TELEMETRY_DISABLED: 1
+      NEXT_TELEMETRY_DISABLED: 1
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      # Also runs `prisma generate` via @ap/db's postinstall.
+      - run: npm ci
+
+      - name: Typecheck (all 8 packages)
+        run: npm run typecheck
+
+      - name: Unit tests
+        run: npm test
