@@ -230,15 +230,49 @@ export async function createIssue(userId: string, payload: ActionPayload<"github
     `/repos/${payload.repo}/issues?creator=${encodeURIComponent(login)}&state=all&since=${since}&per_page=50`,
   );
   const existing = recent.find((i) => i.body?.includes(marker(idempotencyKey)));
-  if (existing) return { number: existing.number, url: existing.html_url };
+  if (existing) {
+    // A previous attempt may have crashed before labeling; adding labels is idempotent.
+    const labeled = await applyIssueLabels(userId, payload.repo, existing.number, payload.labels);
+    return { number: existing.number, url: existing.html_url, ...labeled };
+  }
 
   const issue = await gh<I>(userId, `/repos/${payload.repo}/issues`, {
     method: "POST",
     body: JSON.stringify({
       title: payload.title,
       body: `${payload.body}\n\n${marker(idempotencyKey)}`.trim(),
-      labels: payload.labels,
     }),
   });
-  return { number: issue.number, url: issue.html_url };
+  const labeled = await applyIssueLabels(userId, payload.repo, issue.number, payload.labels);
+  return { number: issue.number, url: issue.html_url, ...labeled };
+}
+
+/**
+ * Labels passed to "create issue" are silently dropped unless the caller has push access, which
+ * this App deliberately lacks (Contents: read-only). The labels endpoint needs Issues: write.
+ * Best effort: a labeling failure must not fail an issue that was already created, but the
+ * reason is returned so it lands in the proposal's result instead of disappearing.
+ */
+export async function applyIssueLabels(
+  userId: string,
+  repo: string,
+  issueNumber: number,
+  labels: string[],
+): Promise<{ labels: string[]; labelError?: string }> {
+  if (labels.length === 0) return { labels: [] };
+  try {
+    const applied = await gh<{ name: string }[]>(userId, `/repos/${repo}/issues/${issueNumber}/labels`, {
+      method: "POST",
+      body: JSON.stringify({ labels }),
+    });
+    return { labels: applied.map((l) => l.name) };
+  } catch (err) {
+    const hint =
+      err instanceof ProviderApiError && err.status === 403
+        ? "GitHub App lacks Issues: Read and write permission"
+        : err instanceof Error
+          ? err.message.slice(0, 200)
+          : String(err);
+    return { labels: [], labelError: `Labels not applied: ${hint}` };
+  }
 }
