@@ -13,7 +13,7 @@ declare global {
   }
 }
 
-/** Default agents every new user gets. CALENDAR_ASSISTANT is unscheduled until it ships. */
+/** Default agents every new user gets. CALENDAR_ASSISTANT needs Google Calendar, so it starts unscheduled. */
 const DEFAULT_AGENTS = [
   { type: "TASK_MANAGER", schedule: "0 8 * * 1-5" },
   { type: "CALENDAR_ASSISTANT", schedule: null },

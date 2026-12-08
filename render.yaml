@@ -43,7 +43,11 @@ services:
         sync: false
       - key: WEB_APP_URL # your Vercel URL, e.g. https://agent-platform.vercel.app
         sync: false
-      # Optional: only needed for real (non-demo) agent runs and GitHub connect.
+      # Optional: only needed for real (non-demo) agent runs and GitHub/Google connect.
+      - key: GOOGLE_CLIENT_ID
+        sync: false
+      - key: GOOGLE_CLIENT_SECRET
+        sync: false
       - key: OPENAI_API_KEY
         sync: false
       - key: OPENAI_MODEL

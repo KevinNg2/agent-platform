@@ -15,7 +15,7 @@ export default async function InboxPage({ searchParams }: { searchParams: Promis
 
   return (
     <>
-      <h1>Approval inbox</h1>
+      <h1>Approval Inbox</h1>
       <p className="sub">Agents never act on their own. Review, edit, then approve or reject.</p>
 
       {proposals.length === 0 ? (

@@ -23,7 +23,7 @@ export default async function DashboardPage() {
   const briefings = runs.runs.filter((r) => r.status === "SUCCEEDED" && r.output?.summary).slice(0, 3);
   const focus = tasks.tasks.slice(0, 5);
   const hour = new Intl.DateTimeFormat("en-US", { hour: "numeric", hour12: false, timeZone: me.user.timezone }).format(new Date());
-  const greeting = Number(hour) < 12 ? "Good morning" : Number(hour) < 18 ? "Good afternoon" : "Good evening";
+  const greeting = Number(hour) < 12 ? "Good Morning" : Number(hour) < 18 ? "Good Afternoon" : "Good Evening";
 
   return (
     <>

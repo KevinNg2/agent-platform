@@ -28,6 +28,13 @@ async function gcal<T>(userId: string, path: string, init: RequestInit = {}): Pr
   return (await res.json()) as T;
 }
 
+export interface CalendarAttendee {
+  name: string | null;
+  email: string;
+  response: "accepted" | "declined" | "tentative" | "needsAction";
+  organizer: boolean;
+}
+
 export interface CalendarEvent {
   id: string;
   title: string;
@@ -35,18 +42,50 @@ export interface CalendarEvent {
   end: string;
   allDay: boolean;
   htmlLink?: string;
+  /** Trimmed; agendas and notes live here. */
+  description: string | null;
+  location: string | null;
+  meetingLink: string | null;
+  /** Other attendees (excluding the user), capped at 15. */
+  attendees: CalendarAttendee[];
+  attendeeCount: number;
+  /** The user's own RSVP; null when they're the only attendee or it's their own event. */
+  myResponse: CalendarAttendee["response"] | null;
+  recurring: boolean;
+}
+
+interface GAttendee {
+  email?: string;
+  displayName?: string;
+  responseStatus?: CalendarAttendee["response"];
+  organizer?: boolean;
+  self?: boolean;
+  resource?: boolean;
 }
 
 interface GEvent {
   id: string;
   summary?: string;
+  description?: string;
+  location?: string;
   htmlLink?: string;
+  hangoutLink?: string;
   status?: string;
+  recurringEventId?: string;
+  attendees?: GAttendee[];
+  conferenceData?: { entryPoints?: { entryPointType?: string; uri?: string }[] };
   start: { dateTime?: string; date?: string };
   end: { dateTime?: string; date?: string };
 }
 
+const MAX_DESCRIPTION = 600;
+const MAX_ATTENDEES = 15;
+
 function toEvent(e: GEvent): CalendarEvent {
+  const people = (e.attendees ?? []).filter((a) => !a.resource && a.email);
+  const others = people.filter((a) => !a.self);
+  const me = people.find((a) => a.self);
+  const description = e.description?.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim() || null;
   return {
     id: e.id,
     title: e.summary ?? "(no title)",
@@ -54,6 +93,18 @@ function toEvent(e: GEvent): CalendarEvent {
     end: e.end.dateTime ?? e.end.date ?? "",
     allDay: !e.start.dateTime,
     htmlLink: e.htmlLink,
+    description: description && description.length > MAX_DESCRIPTION ? `${description.slice(0, MAX_DESCRIPTION)}…` : description,
+    location: e.location ?? null,
+    meetingLink: e.hangoutLink ?? e.conferenceData?.entryPoints?.find((p) => p.entryPointType === "video")?.uri ?? null,
+    attendees: others.slice(0, MAX_ATTENDEES).map((a) => ({
+      name: a.displayName ?? null,
+      email: a.email!,
+      response: a.responseStatus ?? "needsAction",
+      organizer: a.organizer ?? false,
+    })),
+    attendeeCount: others.length,
+    myResponse: others.length > 0 ? (me?.responseStatus ?? null) : null,
+    recurring: Boolean(e.recurringEventId),
   };
 }
 

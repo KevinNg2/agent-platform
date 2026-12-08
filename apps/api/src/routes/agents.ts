@@ -1,6 +1,7 @@
 import { Router } from "express";
 import { Prisma, prisma } from "@ap/db";
 import { agentRegistry } from "@ap/agents";
+import { isConnected } from "@ap/integrations";
 import { enqueueAgentRun, syncAgentSchedule } from "@ap/jobs";
 import { agentTypeParam, startRunInput, updateAgentConfigInput } from "@ap/shared";
 import { assertNotDemo } from "../demo";
@@ -40,6 +41,11 @@ agentsRouter.post("/:type/runs", async (req, res) => {
   const config = await prisma.agentConfig.findUnique({ where: { userId_type: { userId: user.id, type } } });
   if (!config) throw notFound("Agent");
   if (!config.enabled) throw new HttpError(400, "Agent is disabled", "agent_disabled");
+  const requires = agentRegistry[type].requires;
+  if (requires && !(await isConnected(user.id, requires))) {
+    const name = requires === "GITHUB" ? "GitHub" : "Google Calendar";
+    throw new HttpError(409, `Connect ${name} on the Integrations page first`, "integration_required");
+  }
 
   const inFlight = await prisma.agentRun.count({
     where: { agentConfigId: config.id, status: { in: ["QUEUED", "RUNNING"] } },

@@ -11,6 +11,13 @@ const requires: Record<AgentConfig["type"], string[]> = {
   CALENDAR_ASSISTANT: ["Google Calendar"],
 };
 
+/** Example instructions for a manual run, matching what each agent does. */
+const instructionExamples: Record<AgentConfig["type"], string> = {
+  TASK_MANAGER: "e.g. Prioritize the overdue tasks",
+  GITHUB_TRACKER: "e.g. Focus on my GameStore repo",
+  CALENDAR_ASSISTANT: "e.g. Brief me on tomorrow's meetings",
+};
+
 export function AgentCard({ agent, missing, demo }: { agent: AgentConfig; missing: string[]; demo: boolean }) {
   const [saveState, save, saving] = useActionState(updateAgent, null);
   const [runState, run, running] = useActionState(runAgent, null);
@@ -62,7 +69,7 @@ export function AgentCard({ agent, missing, demo }: { agent: AgentConfig; missin
       <form action={run} style={{ marginTop: 8 }}>
         <input type="hidden" name="type" value={agent.type} />
         <label htmlFor={`i-${agent.type}`}>Instruction for a manual run (optional)</label>
-        <input id={`i-${agent.type}`} name="input" placeholder="e.g. Focus on my GameStore repo" disabled={disabled} maxLength={4000} />
+        <input id={`i-${agent.type}`} name="input" placeholder={instructionExamples[agent.type]} disabled={disabled} maxLength={4000} />
         <div className="row" style={{ marginTop: 12 }}>
           <button className="btn primary" disabled={disabled || running || !agent.enabled || demo}>
             {running ? "Starting…" : "Run now"}

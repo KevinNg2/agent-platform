@@ -1,13 +1,19 @@
 import { Router } from "express";
 import { z } from "zod";
+import type { Provider } from "@ap/db";
 import {
   GitHubOAuthError,
+  GoogleOAuthError,
   InvalidOAuthStateError,
   connectGitHub,
+  connectGoogle,
   createOAuthState,
   disconnectGitHub,
+  disconnectGoogle,
   githubAuthorizeUrl,
   githubInstallUrl,
+  googleAuthorizeUrl,
+  googleConfigured,
   verifyOAuthState,
 } from "@ap/integrations";
 import { assertNotDemo } from "../demo";
@@ -35,7 +41,7 @@ integrationsRouter.post("/github/callback", async (req, res) => {
   const user = currentUser(req);
   assertNotDemo(user, "Connecting accounts");
   const { code, state } = callbackInput.parse(req.body);
-  const parsed = verifyStateOr400(state);
+  const parsed = verifyStateOr400(state, "GITHUB");
   if (parsed.userId !== user.id) throw new HttpError(403, "OAuth state belongs to another user", "state_mismatch");
   const connection = await connectOr400(user.id, code);
   res.json({
@@ -51,6 +57,37 @@ integrationsRouter.delete("/github", async (req, res) => {
   res.status(204).end();
 });
 
+integrationsRouter.post("/google/connect", (req, res) => {
+  const user = currentUser(req);
+  assertNotDemo(user, "Connecting accounts");
+  if (!googleConfigured()) {
+    throw new HttpError(503, "Google Calendar isn't set up on this server (GOOGLE_CLIENT_ID / GOOGLE_CLIENT_SECRET)", "not_configured");
+  }
+  res.json({ url: googleAuthorizeUrl(createOAuthState(user.id, "GOOGLE_CALENDAR")) });
+});
+
+/** Google redirects to the web app, which forwards {code, state} here with the user's session. */
+integrationsRouter.post("/google/callback", async (req, res) => {
+  const user = currentUser(req);
+  assertNotDemo(user, "Connecting accounts");
+  const { code, state } = callbackInput.parse(req.body);
+  const parsed = verifyStateOr400(state, "GOOGLE_CALENDAR");
+  if (parsed.userId !== user.id) throw new HttpError(403, "OAuth state belongs to another user", "state_mismatch");
+  try {
+    res.json({ connection: await connectGoogle(user.id, code) });
+  } catch (err) {
+    if (err instanceof GoogleOAuthError) throw new HttpError(400, err.message, err.code);
+    throw err;
+  }
+});
+
+integrationsRouter.delete("/google", async (req, res) => {
+  const user = currentUser(req);
+  assertNotDemo(user, "Disconnecting accounts");
+  await disconnectGoogle(user.id);
+  res.status(204).end();
+});
+
 /**
  * DEV ONLY: lets GitHub redirect straight to the API before the web app exists.
  * It trusts the signed state without a session check, so it is never mounted in production.
@@ -59,7 +96,7 @@ export const devIntegrationsRouter = Router();
 
 devIntegrationsRouter.get("/github/callback", async (req, res) => {
   const { code, state } = callbackInput.parse(req.query);
-  const { userId } = verifyStateOr400(state);
+  const { userId } = verifyStateOr400(state, "GITHUB");
   const connection = await connectOr400(userId, code);
   logger.info({ userId, login: connection.login, installationId: connection.installationId }, "github connected");
 
@@ -75,9 +112,9 @@ devIntegrationsRouter.get("/github/callback", async (req, res) => {
     );
 });
 
-function verifyStateOr400(state: string) {
+function verifyStateOr400(state: string, provider: Provider) {
   try {
-    return verifyOAuthState(state, "GITHUB");
+    return verifyOAuthState(state, provider);
   } catch (err) {
     if (err instanceof InvalidOAuthStateError) throw new HttpError(400, err.message, "invalid_state");
     throw err;
