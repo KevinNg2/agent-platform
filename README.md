@@ -81,7 +81,7 @@ Set `DEMO_ENABLED=true` to add a **Try the demo** button to the sign-in page. It
 - Agent runs are blocked for the demo account (API and worker), so public visitors can't spend OpenAI credits.
 - Connecting or disconnecting integrations is blocked; the GitHub connection shown is sample data.
 - Approving a GitHub issue or calendar event returns a simulated result. Task changes are real but only affect the demo account.
-- Sample data reseeds when it's more than 30 minutes old, or from the banner's **Reset demo data** button. Sign-in tickets are single-use, expire after 2 minutes, and the endpoint is rate-limited.
+- Sample data reseeds when it's more than 30 minutes old, or from the banner's **Reset demo data** button. Sign-in tickets are single-use, expire after 2 minutes, and the endpoint is rate-limited (10 per minute per visitor, 60 per minute overall). With `UPSTASH_REDIS_REST_URL`/`UPSTASH_REDIS_REST_TOKEN` set, the limits live in Upstash via `@upstash/ratelimit` and survive restarts; otherwise they are in memory.
 
 ## Deployment (free tier)
 
@@ -90,7 +90,7 @@ Set `DEMO_ENABLED=true` to add a **Try the demo** button to the sign-in page. It
 | Web (`apps/web`) | Vercel | Root Directory `apps/web`; `apps/web/vercel.json` pins the build to `next build` |
 | API + worker | Render free web service | `render.yaml` Blueprint. `RUN_WORKER_IN_API=true` runs the BullMQ worker inside the API process, since free services can't run a separate worker. Sleeps after 15 idle minutes; the first request after that takes up to about a minute. |
 | Postgres | Neon (free) | Use the **direct** (non-pooled) connection string; migrations run during the Render build (`npm run db:deploy`) |
-| Redis | Upstash (free) | Use the `rediss://` (TLS) URL |
+| Redis | Upstash (free) | Use the `rediss://` (TLS) URL as `REDIS_URL` (BullMQ needs TCP), and the same database's REST URL and token as `UPSTASH_REDIS_REST_URL` / `UPSTASH_REDIS_REST_TOKEN` (demo rate limit) |
 
 Environment variables:
 

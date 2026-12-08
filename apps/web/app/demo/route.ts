@@ -12,7 +12,13 @@ export async function GET(req: NextRequest) {
   if (userId) return NextResponse.redirect(new URL("/", req.url)); // already signed in
 
   try {
-    const res = await fetch(`${API_URL}/demo/session`, { method: "POST", cache: "no-store" });
+    // The API rate-limits per visitor, but sees this server's IP; pass the visitor's along.
+    const clientIp = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim();
+    const res = await fetch(`${API_URL}/demo/session`, {
+      method: "POST",
+      cache: "no-store",
+      headers: clientIp ? { "x-demo-client-ip": clientIp } : undefined,
+    });
     if (!res.ok) throw new Error(`demo session ${res.status}`);
     const { ticket } = (await res.json()) as { ticket: string };
     const url = new URL("/sign-in", req.url);
