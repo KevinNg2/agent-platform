@@ -2,6 +2,7 @@ import * as Sentry from "@sentry/node";
 import { Worker, type Job } from "bullmq";
 import { prisma } from "@ap/db";
 import { QUEUES, enqueueActionExec, getRedis, syncAgentSchedule } from "@ap/jobs";
+import { runDueDigests } from "./digest";
 import { processActionExecJob } from "./executeProposal";
 import { logger } from "./logger";
 import { processNotificationJob } from "./notify";
@@ -39,7 +40,11 @@ async function recoverStuckApprovals() {
 async function sweep() {
   await expireProposals();
   await recoverStuckApprovals();
+  await runDueDigests();
 }
+
+// The API uses these for the digest preview and "Send now".
+export { previewDigest, sendDigest, type DigestPreview, type DigestResult } from "./digest";
 
 /**
  * Starts the BullMQ workers and the periodic sweep. Used by the standalone worker (index.ts)

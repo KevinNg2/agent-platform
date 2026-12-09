@@ -1,3 +1,5 @@
+import { to12h } from "@ap/shared";
+
 /**
  * Deterministic schedule math for calendar tools: time-zone-aware free slots and conflict
  * detection. Done in code rather than by the model, which is unreliable at datetime arithmetic.
@@ -141,7 +143,8 @@ export function findScheduleIssues(
     .map((e) => ({ ...e, s: Date.parse(e.start), e: Date.parse(e.end) }))
     .filter((e) => Number.isFinite(e.s) && Number.isFinite(e.e) && e.e > e.s)
     .sort((a, b) => a.s - b.s);
-  const time = (ms: number) => toLocalIso(new Date(ms), timeZone).slice(11, 16);
+  // 12-hour local time ("3:00 pm"); the model copies these into the user-facing briefing.
+  const time = (ms: number) => to12h(toLocalIso(new Date(ms), timeZone).slice(11, 16));
   const issues: ScheduleIssue[] = [];
 
   for (let i = 0; i < timed.length; i++) {

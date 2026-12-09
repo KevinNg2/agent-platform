@@ -88,6 +88,14 @@ Needed by the Calendar & Meeting Assistant and the Task Manager's focus-block pr
 
 The app asks for one Calendar scope, `calendar.events` (read and write events, nothing else). Google lets users untick scopes on the consent screen, so the callback checks it was granted.
 
+### Morning digest
+
+One daily summary per user: today's meetings (from the Calendar & Meeting Assistant's briefing, if it ran today), overdue and due-today tasks, proposals waiting for approval, GitHub items that need attention, and each agent's latest summary from the last 24 hours. It's assembled from data the agents already produced, so it makes **no LLM calls**.
+
+- **Settings:** Agents page → Morning digest: on/off and the hour, in the user's timezone. Preview shows the exact email; Send now sends one immediately.
+- **Delivery:** an in-app notification (plus mobile push when a device is registered), and an email when `RESEND_API_KEY` is set. Without a verified domain, Resend only delivers from `onboarding@resend.dev` to the email that owns the Resend account.
+- **Scheduling:** the worker's 5-minute sweep sends a digest once per local day, within 3 hours after the chosen hour, so a host that was asleep at that hour still sends it when it wakes. Each send claims the day with a conditional update on `lastDigestAt`, so overlapping sweeps can't double-send, and Resend's idempotency key stops a retried email. Days with nothing to report are skipped.
+
 ### Demo mode
 
 Set `DEMO_ENABLED=true` to add a **Try the demo** button to the sign-in page. It signs visitors into a shared demo account (created in Clerk automatically, see `DEMO_USER_EMAIL`) with sample tasks, runs and proposals, using a one-time Clerk sign-in token.
@@ -117,7 +125,7 @@ Clerk production instances require a domain you own; a Clerk **development** ins
 
 | Method | Path | |
 |---|---|---|
-| GET/PATCH | `/me` | Profile, integrations, timezone |
+| GET/PATCH | `/me` | Profile and integrations; PATCH sets `timezone`, `digestEnabled`, `digestHour` |
 | GET/POST/PATCH/DELETE | `/tasks[/:id]` | Task CRUD |
 | GET | `/proposals?status=PENDING` | Approval inbox |
 | POST | `/proposals/:id/decision` | `{decision:"approve", editedPayload?}` or `{decision:"reject", reason?}` |
@@ -130,6 +138,8 @@ Clerk production instances require a domain you own; a Clerk **development** ins
 | POST | `/integrations/google/connect` | Returns the Google consent URL (signed 10-min state; 503 if Google isn't configured) |
 | POST | `/integrations/google/callback` | `{code, state}` from the web app; checks the state user and that calendar access was granted |
 | DELETE | `/integrations/google` | Revoke the grant on Google and wipe tokens |
+| GET | `/digest/preview` | Today's digest as it would be sent (subject, HTML, text), without sending |
+| POST | `/digest/send` | Send the digest now (doesn't count as the day's scheduled one) |
 | POST | `/demo/reset` | Reseed the demo account's sample data (demo account only) |
 | POST | `/devices` | Register Expo / Web Push token |
 | GET | `/notifications` | In-app notifications |

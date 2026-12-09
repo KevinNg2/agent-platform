@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { times12h } from "@ap/shared";
 import { api } from "@/lib/api";
 import { actionLabel, agentNames, schedulePresets, timeAgo } from "@/lib/format";
 import type { AgentConfig, Me, Proposal, Run, Task } from "@/lib/types";
@@ -57,7 +58,7 @@ export default async function DashboardPage() {
                       <span className={`badge ${p.risk}`}>{p.risk}</span>
                     </div>
                     <div className="small muted">
-                      {agentNames[p.run.agentConfig.type]} · {p.rationale}
+                      {agentNames[p.run.agentConfig.type]} · {times12h(p.rationale)}
                     </div>
                   </div>
                   <Link className="btn" href={`/inbox?id=${p.id}`}>
@@ -83,7 +84,7 @@ export default async function DashboardPage() {
                       {timeAgo(r.createdAt)}
                     </Link>
                   </div>
-                  <div style={{ marginTop: 4 }}>{r.output?.summary}</div>
+                  <div style={{ marginTop: 4 }}>{times12h(r.output?.summary ?? "")}</div>
                 </div>
               ))}
             </div>

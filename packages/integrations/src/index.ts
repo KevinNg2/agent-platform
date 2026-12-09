@@ -6,3 +6,4 @@ export * from "./google-oauth";
 export * as google from "./google";
 export { ProviderApiError, type CalendarEvent } from "./google";
 export * as github from "./github";
+export * from "./email";

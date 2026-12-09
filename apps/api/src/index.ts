@@ -12,6 +12,7 @@ import { logger } from "./lib/logger";
 import { demoRouter, publicDemoRouter } from "./demo";
 import { agentsRouter, runsRouter } from "./routes/agents";
 import { devIntegrationsRouter, integrationsRouter } from "./routes/integrations";
+import { digestRouter } from "./routes/digest";
 import { meRouter } from "./routes/me";
 import { proposalsRouter } from "./routes/proposals";
 import { tasksRouter } from "./routes/tasks";
@@ -41,6 +42,7 @@ v1.use("/agents", agentsRouter);
 v1.use("/runs", runsRouter);
 v1.use("/integrations", integrationsRouter);
 v1.use("/demo", demoRouter);
+v1.use("/digest", digestRouter);
 app.use("/v1", v1);
 
 if (env.NODE_ENV === "development") {

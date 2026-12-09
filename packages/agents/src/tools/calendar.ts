@@ -39,7 +39,7 @@ export const getCalendarEvents = tool({
 export const findFreeTime = tool({
   name: "find_free_slots",
   description:
-    "Find free gaps in the user's calendar within working hours (08:00-19:00 local), computed exactly from their events. " +
+    "Find free gaps in the user's calendar within working hours (8:00 am-7:00 pm local), computed exactly from their events. " +
     "Use this before proposing any calendar event instead of working out gaps yourself.",
   parameters: z.object({
     from: isoDateTime,
