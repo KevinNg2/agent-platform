@@ -18,10 +18,13 @@ nav a.nav.active { background: #374151; color: #fff; }
 nav .count { background: var(--accent); color: #fff; border-radius: 999px; font-size: 11px; padding: 1px 7px; }
 nav .spacer { flex: 1; }
 nav .user { font-size: 12px; padding: 10px; border-top: 1px solid #1f2937; }
-main { padding: 24px 32px; max-width: 1200px; }
+/* Content column: capped width, centered in the space beside the sidebar. */
+main { padding: 24px 32px; width: 100%; max-width: 1200px; margin: 0 auto; }
 h1 { font-size: 22px; margin: 0 0 4px; }
 h2 { font-size: 15px; margin: 0 0 12px; }
 .sub { color: var(--muted); margin: 0 0 20px; }
+/* Page header (title + subtitle) is centered; card contents stay left-aligned for readability. */
+main > h1, main > .sub { text-align: center; }
 .grid { display: grid; gap: 16px; }
 .g4 { grid-template-columns: repeat(4, 1fr); }
 .g2 { grid-template-columns: 1fr 1fr; }
