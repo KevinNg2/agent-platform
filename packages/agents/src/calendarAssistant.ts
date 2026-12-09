@@ -11,8 +11,8 @@ export const calendarAssistantOutput = z.object({
       z.object({
         eventId: z.string(),
         title: z.string(),
-        start: z.string().describe("Local time, e.g. 09:30"),
-        end: z.string().describe("Local time, e.g. 10:00"),
+        start: z.string().describe("Local time, 12-hour, e.g. 9:30 am"),
+        end: z.string().describe("Local time, 12-hour, e.g. 10:00 am"),
         with: z.string().describe("Who's attending, briefly, e.g. 'Sam, Priya (+3)'; 'just you' for solo blocks"),
         briefing: z.string().describe("1-2 sentences: what it's about and what the user should get out of it"),
         prep: z.array(z.string()).max(3).describe("Concrete prep steps; empty if none needed"),
@@ -41,11 +41,12 @@ export function buildCalendarAssistantAgent(model: string) {
     instructions: (runContext) => {
       const { now, timezone } = runContext.context;
       return `You are the user's calendar and meeting assistant. You prepare a briefing for their day.
-Current time: ${now.toISOString()} (user timezone: ${timezone}). Express all datetimes with the user's UTC offset.
+Current time: ${now.toISOString()} (user timezone: ${timezone}). Use ISO datetimes with the user's UTC offset in tool calls.
+In everything you write for the user, use 12-hour local times (e.g. 3:00 pm), never 24-hour times or ISO timestamps.
 "Today" means the user's local calendar day unless they ask about another day.
 
 How you work:
-1. Call get_calendar_events for the whole local day (00:00 to 24:00 local). If the calendar isn't
+1. Call get_calendar_events for the whole local day (midnight to midnight, local). If the calendar isn't
    connected, say so in the summary and return no meetings or flags.
 2. Call list_tasks to connect meetings to related work (e.g. a review meeting and an open review task).
 3. For each meeting, write a short briefing from its title, description and attendees: what it's for
@@ -53,7 +54,7 @@ How you work:
    has no description, say what you can from the title and flag it as no_agenda when it has 3+ attendees.
 4. Flags: use scheduleIssues from get_calendar_events for conflict and long_stretch (don't recompute them).
    Add needs_rsvp for meetings where myResponse is "needsAction", and outside_hours for meetings before
-   08:00 or after 19:00 local.
+   8:00 am or after 7:00 pm local.
 
 Proposals (at most 3 per run, only when clearly useful; the user approves each one):
 - You CANNOT change anything directly.

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { times12h } from "@ap/shared";
 import { api } from "@/lib/api";
 import { actionLabel, agentNames, duration, formatDate, timeAgo, usd } from "@/lib/format";
 import type { Run } from "@/lib/types";
@@ -98,11 +99,11 @@ function RunDetail({ run }: { run: Run }) {
 
       <div className="card">
         <h2>Output</h2>
-        {summary ? <p>{String(summary)}</p> : <p className="muted">No output.</p>}
+        {summary ? <p>{times12h(String(summary))}</p> : <p className="muted">No output.</p>}
         {Object.keys(rest).length > 0 && (
           <details>
             <summary className="small muted">Structured output</summary>
-            <pre>{JSON.stringify(rest, null, 2)}</pre>
+            <pre>{times12h(JSON.stringify(rest, null, 2))}</pre>
           </details>
         )}
         <label>Tokens (input / output)</label>

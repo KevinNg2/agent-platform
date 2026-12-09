@@ -71,7 +71,7 @@ export interface Task {
 }
 
 export interface Me {
-  user: { id: string; email: string; timezone: string; isDemo: boolean };
+  user: { id: string; email: string; timezone: string; isDemo: boolean; digestEnabled: boolean; digestHour: number };
   integrations: {
     provider: "GITHUB" | "GOOGLE_CALENDAR";
     status: "ACTIVE" | "NEEDS_REAUTH" | "REVOKED";

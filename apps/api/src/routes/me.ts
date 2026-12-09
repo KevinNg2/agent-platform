@@ -28,11 +28,19 @@ meRouter.get("/me", async (req, res) => {
 
 meRouter.patch("/me", async (req, res) => {
   const current = currentUser(req);
-  const input = z.object({ timezone }).parse(req.body);
+  const input = z
+    .object({
+      timezone: timezone.optional(),
+      digestEnabled: z.boolean().optional(),
+      digestHour: z.number().int().min(0).max(23).optional(),
+    })
+    .parse(req.body);
   const user = await prisma.user.update({ where: { id: current.id }, data: input });
-  // Schedules are evaluated in the user's timezone, so re-sync them.
-  const configs = await prisma.agentConfig.findMany({ where: { userId: user.id } });
-  await Promise.all(configs.map((c) => syncAgentSchedule({ ...c, timezone: user.timezone })));
+  if (input.timezone && input.timezone !== current.timezone) {
+    // Schedules are evaluated in the user's timezone, so re-sync them.
+    const configs = await prisma.agentConfig.findMany({ where: { userId: user.id } });
+    await Promise.all(configs.map((c) => syncAgentSchedule({ ...c, timezone: user.timezone })));
+  }
   res.json({ user });
 });
 

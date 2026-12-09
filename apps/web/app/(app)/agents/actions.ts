@@ -44,3 +44,32 @@ export async function runAgent(_prev: FormState, form: FormData): Promise<FormSt
   revalidatePath("/runs");
   redirect(`/runs?id=${runId}`);
 }
+
+export async function updateDigest(_prev: FormState, form: FormData): Promise<FormState> {
+  try {
+    await api("/me", {
+      method: "PATCH",
+      body: { digestEnabled: form.get("digestEnabled") === "on", digestHour: Number(form.get("digestHour") ?? 7) },
+    });
+  } catch (err) {
+    return errorState(err);
+  }
+  revalidatePath("/", "layout");
+  return { ok: true, message: "Saved." };
+}
+
+type DigestSendResult =
+  | { status: "sent"; emailed: boolean; emailError?: string }
+  | { status: "skipped"; reason: string };
+
+export async function sendDigestNow(_prev: FormState): Promise<FormState> {
+  try {
+    const r = await api<DigestSendResult>("/digest/send", { method: "POST" });
+    revalidatePath("/", "layout");
+    if (r.status === "skipped") return { ok: false, message: `Not sent (${r.reason}).` };
+    if (r.emailError) return { ok: false, message: `Saved in the app, but the email failed: ${r.emailError}` };
+    return { ok: true, message: r.emailed ? "Sent. Check your inbox." : "Sent in the app. Email isn't set up (RESEND_API_KEY)." };
+  } catch (err) {
+    return errorState(err);
+  }
+}

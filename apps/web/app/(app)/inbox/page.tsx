@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { times12h } from "@ap/shared";
 import { actionDefinitions } from "@ap/shared";
 import { api } from "@/lib/api";
 import { actionLabel, agentNames, formatDate, timeAgo, timeUntil } from "@/lib/format";
@@ -40,7 +41,7 @@ export default async function InboxPage({ searchParams }: { searchParams: Promis
                   {agentNames[p.run.agentConfig.type]} · {timeAgo(p.createdAt)}
                 </div>
                 <div className="small" style={{ marginTop: 4 }}>
-                  {p.rationale}
+                  {times12h(p.rationale)}
                 </div>
               </Link>
             ))}
@@ -59,7 +60,7 @@ export default async function InboxPage({ searchParams }: { searchParams: Promis
               </p>
               <p className="small muted">{actionDefinitions[selected.actionType]?.description}</p>
               <div className="note" style={{ marginTop: 0 }}>
-                <b>Why:</b> {selected.rationale}
+                <b>Why:</b> {times12h(selected.rationale)}
               </div>
               {/* key resets the editor's draft when switching proposals */}
               <ProposalEditor key={selected.id} id={selected.id} payload={selected.payload} />
@@ -75,7 +76,7 @@ export default async function InboxPage({ searchParams }: { searchParams: Promis
             {recent.proposals.slice(0, 5).map((p) => (
               <div key={p.id} className="item row between">
                 <span>
-                  <b>{actionLabel(p.actionType)}</b> <span className="muted small">{p.rationale}</span>
+                  <b>{actionLabel(p.actionType)}</b> <span className="muted small">{times12h(p.rationale)}</span>
                 </span>
                 <span className="row">
                   {p.result?.simulated === true && <span className="badge">Simulated (demo)</span>}

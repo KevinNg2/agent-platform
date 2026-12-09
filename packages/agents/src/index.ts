@@ -11,6 +11,7 @@ export * from "./proposals";
 export { taskManagerOutput, type TaskManagerOutput } from "./taskManager";
 export { githubTrackerOutput, type GitHubTrackerOutput } from "./githubTracker";
 export { calendarAssistantOutput, type CalendarAssistantOutput } from "./calendarAssistant";
+export { toLocalIso, zonedTime } from "./lib/schedule";
 
 interface AgentDefinition {
   available: boolean;

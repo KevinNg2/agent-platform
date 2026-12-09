@@ -69,14 +69,14 @@ describe("findScheduleIssues", () => {
   it("flags overlapping events", () => {
     const issues = findScheduleIssues([ev("standup", day(9), day(9, 30)), ev("1:1", day(9, 15), day(10))], NY);
     expect(issues).toEqual([
-      { kind: "conflict", eventIds: ["standup", "1:1"], detail: '"standup" (09:00-09:30) overlaps "1:1" (09:15-10:00)' },
+      { kind: "conflict", eventIds: ["standup", "1:1"], detail: '"standup" (9:00 am-9:30 am) overlaps "1:1" (9:15 am-10:00 am)' },
     ]);
   });
 
   it("flags 3+ hours of back-to-back meetings, but not when there's a real break", () => {
     const chain = [ev("a", day(9), day(10)), ev("b", day(10, 5), day(11)), ev("c", day(11), day(12))];
     expect(findScheduleIssues(chain, NY)).toEqual([
-      { kind: "long_stretch", eventIds: ["a", "b", "c"], detail: "3 meetings back to back from 09:00 to 12:00 with no break of 10+ minutes" },
+      { kind: "long_stretch", eventIds: ["a", "b", "c"], detail: "3 meetings back to back from 9:00 am to 12:00 pm with no break of 10+ minutes" },
     ]);
     const withBreak = [ev("a", day(9), day(10)), ev("b", day(10, 30), day(11)), ev("c", day(11), day(12))];
     expect(findScheduleIssues(withBreak, NY)).toEqual([]);

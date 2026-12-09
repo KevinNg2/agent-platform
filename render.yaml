@@ -44,6 +44,8 @@ services:
       - key: WEB_APP_URL # your Vercel URL, e.g. https://agent-platform.vercel.app
         sync: false
       # Optional: only needed for real (non-demo) agent runs and GitHub/Google connect.
+      - key: RESEND_API_KEY # optional: emails the morning digest
+        sync: false
       - key: GOOGLE_CLIENT_ID
         sync: false
       - key: GOOGLE_CLIENT_SECRET
